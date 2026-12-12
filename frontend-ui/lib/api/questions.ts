@@ -1,5 +1,5 @@
 import "server-only";
-import { apiGet } from "./client";
+import { apiGet, apiPost } from "./client";
 
 export type Tag = { id: number; name: string; description: string };
 
@@ -28,4 +28,22 @@ export function getQuestionCount(search?: string) {
 
 export function getQuestion(id: number) {
   return apiGet<Question>("question-service", `/questions/${id}`);
+}
+
+/** Returns the new question's ID. `tags` are tag IDs. */
+export async function createQuestion(
+  question: { title: string; body: string; tags: number[] },
+  token: string,
+) {
+  const created = await apiPost<{ id: number }>(
+    "question-service",
+    "/questions/",
+    question,
+    token,
+  );
+  return created.id;
+}
+
+export function getTags(search: string) {
+  return apiGet<Tag[]>("question-service", "/tags/", { search });
 }

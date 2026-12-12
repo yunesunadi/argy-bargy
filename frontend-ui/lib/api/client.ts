@@ -72,19 +72,26 @@ export function apiGet<T>(service: Service, path: string, params: Params = {}) {
   return request<T>(service, path, params, {});
 }
 
-/** Sends JSON, or a form when the body is a URLSearchParams. */
+/**
+ * Sends JSON, or a form when the body is a URLSearchParams. Pass the token from
+ * getSession() when the endpoint needs a logged-in user.
+ */
 export function apiPost<T>(
   service: Service,
   path: string,
   body: URLSearchParams | object,
+  token?: string,
 ) {
+  const headers = new Headers();
+  if (token) headers.set("Authorization", `Bearer ${token}`);
+
   // fetch sets the right Content-Type for URLSearchParams by itself.
-  const init =
-    body instanceof URLSearchParams
-      ? { body }
-      : {
-          body: JSON.stringify(body),
-          headers: { "Content-Type": "application/json" },
-        };
-  return request<T>(service, path, {}, { method: "POST", ...init });
+  const isForm = body instanceof URLSearchParams;
+  if (!isForm) headers.set("Content-Type", "application/json");
+
+  return request<T>(service, path, {}, {
+    method: "POST",
+    headers,
+    body: isForm ? body : JSON.stringify(body),
+  });
 }

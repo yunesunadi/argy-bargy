@@ -25,3 +25,8 @@ export function authUrl(page: "/login" | "/register", returnTo: string) {
   if (returnTo === HOME) return page;
   return `${page}?${new URLSearchParams({ next: returnTo })}`;
 }
+
+/** For pages that need a login. The login page then explains why it appeared. */
+export function loginRequiredUrl(returnTo: string) {
+  return `/login?${new URLSearchParams({ next: returnTo, required: "1" })}`;
+}

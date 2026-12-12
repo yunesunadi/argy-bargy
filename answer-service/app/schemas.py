@@ -1,15 +1,19 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, StringConstraints
 from datetime import datetime
+from typing import Annotated
+
+# The limit applies only to what users send, so older, longer answers still load.
+NewBody = Annotated[str, StringConstraints(max_length=30000, pattern=r"\S")]
 
 class AnswerBase(BaseModel):
   body: str
   question_id: int
 
 class AnswerCreate(AnswerBase):
-  pass
+  body: NewBody
 
 class AnswerUpdate(BaseModel):
-  body: str
+  body: NewBody
 
 class Answer(AnswerBase):
   id: int

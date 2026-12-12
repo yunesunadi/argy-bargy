@@ -21,7 +21,7 @@ We migrate one step at a time. A step is finished only when it works in the brow
 | Login | Same JWT in an `httpOnly` cookie, verified with `jose` and `JWT_PUBLIC_KEY` | No change to the backends |
 | Styling | Tailwind CSS 4 with design tokens in `globals.css` | Already installed; one place to change the theme |
 | Editor | Tiptap 3 with `@tiptap/markdown` | Made for React; friendly editing, with Markdown saved |
-| Showing posts | `react-markdown` for Markdown, sanitized HTML for old posts | Closes the stored XSS hole |
+| Showing posts | `react-markdown` | Closes the stored XSS hole |
 | Caching | None until the last step | Simpler to learn once every page that changes data exists |
 
 Tiptap replaces the earlier EasyMDE suggestion, which was for the Jinja2 pages.
@@ -96,19 +96,26 @@ The Unanswered tab compares the two services' results on the Next.js server. The
 
 **Learn:** dynamic routes, streaming, safe content rendering.
 
-- `components/post-body.tsx` is the only place that shows post HTML. It keeps a short list of safe tags and drops everything else, including copied styling and images.
+- `components/post-body.tsx` is the only place that shows a post. It allows a short list of tags and drops images.
 - Answers: accepted first, then the best score (votes for minus against). Comments: oldest first. The old page showed the newest first for both.
 - The user's own votes and bookmark appear in step 8, together with the buttons.
 
 ### 6. Editor and asking a question
-- [ ] Backend: `body_format` (`html` or `markdown`, default `html`) on questions and answers, plus length limits
-- [ ] Reusable Tiptap editor with code blocks, links, lists and quotes
-- [ ] Ask page with a tag picker that can reach every tag
-- [ ] Keep what the user typed when submitting fails
+- [x] Backend: length limits on questions and answers
+- [x] Convert the old HTML posts to Markdown, after a backup
+- [x] Reusable Tiptap editor with code blocks, links, lists and quotes
+- [x] Ask page with a tag picker that can reach every tag
+- [x] Keep what the user typed when submitting fails
 
-**Learn:** Client Components, form state, a database migration.
+**Learn:** Client Components, form state, converting stored data.
 
-Old posts stay HTML. Opening one in the new editor and saving it converts it to Markdown.
+- `components/editor/editor-field.tsx` is the reusable editor. It sends Markdown through a hidden input. `extensions.ts` keeps typed text such as `# comment` from turning into formatting.
+- Every post is Markdown; there is no `body_format` column. Extremely nested posts show as plain text, because reading them could freeze the site.
+- Limits: title 150, body 30,000 characters, 1 to 4 tags. They are in `lib/post-limits.ts` and in both services' `schemas.py`; change them together.
+- `/api/tags` lets the tag picker search without showing the backend's address to the browser.
+- No underline (Markdown has none) and no images.
+
+The old posts in the local database were converted on 2026-12-12. Any other database with HTML posts needs the same before it uses `frontend-ui`.
 
 ### 7. Answers, comments, editing and deleting
 - [ ] Post, edit and delete answers; edit and delete questions
@@ -141,7 +148,6 @@ The old `user.py` is 1,841 lines, mostly because the tabs repeat the same code. 
 ### 11. Switch over
 - [ ] Go through every page and endpoint in `PROJECT_SPEC.md` and confirm it is covered
 - [ ] Browser tests for the main journeys: register, ask, answer, vote, accept
-- [ ] Convert remaining HTML posts to Markdown, after a database backup
 - [ ] Add caching where it helps
 - [ ] Dockerfile, Compose, CI, README and spec
 - [ ] Decide whether to keep or delete the old `frontend` folder

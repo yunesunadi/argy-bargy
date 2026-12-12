@@ -65,10 +65,10 @@ The local `.env` files expect PostgreSQL on `localhost:5432`. If it isn't runnin
 
 ## Security
 
-- Post bodies contain user-written HTML. Never render them without sanitizing. Show comments and "about me" as plain text.
+- Question and answer bodies are user-written Markdown. Show them only through `components/post-body.tsx`, never as raw HTML. Show comments and "about me" as plain text.
 - Never commit `.env*` files, except `.env.example`. Never print their values.
 - Only `user-service` may hold `JWT_PRIVATE_KEY`.
 
 ## Later
 
-LLM features are planned after the migration, probably as a separate `ai-service`. New posts will be saved as Markdown partly for that reason.
+LLM features are planned after the migration, probably as a separate `ai-service`. Posts are saved as Markdown partly for that reason.

@@ -25,27 +25,3 @@ export function initials(name = "?") {
     .join("")
     .toUpperCase();
 }
-
-const entities: Record<string, string> = {
-  "&nbsp;": " ",
-  "&lt;": "<",
-  "&gt;": ">",
-  "&quot;": '"',
-  "&#39;": "'",
-  "&amp;": "&",
-};
-
-/**
- * Plain-text preview of an HTML post. This is not a sanitizer: show the result
- * as normal text, which React escapes, and never as HTML.
- */
-export function excerpt(html: string, maxLength = 300) {
-  return html
-    .replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, " ")
-    .replace(/<\/(p|div|li|h[1-6]|pre|blockquote)>|<br\s*\/?>/gi, " ")
-    .replace(/<[^>]*>/g, "")
-    .replace(/&(nbsp|lt|gt|quot|#39|amp);/g, (entity) => entities[entity])
-    .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, maxLength);
-}

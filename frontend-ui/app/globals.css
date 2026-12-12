@@ -79,7 +79,7 @@
   }
 }
 
-/* Post content is HTML from users, so its tags can't carry Tailwind classes. */
+/* For the tags that the Markdown reader and the editor make. */
 @layer components {
   .post-body {
     @apply wrap-anywhere;
@@ -88,9 +88,6 @@
     li > * + *,
     blockquote > * + * {
       @apply mt-4;
-    }
-    div:empty {
-      @apply hidden;
     }
     h3,
     h4,
@@ -107,18 +104,19 @@
     ol {
       @apply list-decimal pl-6;
     }
-    li + li {
+    li + li,
+    li > :is(ul, ol) {
       @apply mt-1.5;
     }
     blockquote {
       @apply border-l-2 border-border pl-4 text-muted;
     }
-    code,
-    kbd {
+    code {
       @apply rounded-md bg-soft px-1.5 py-0.5 font-mono text-[0.9em];
     }
     pre {
       @apply overflow-x-auto rounded-xl bg-ground px-4 py-3.5 font-mono text-sm wrap-normal;
+      white-space: pre !important; /* the editor would wrap long lines */
     }
     pre code {
       @apply bg-transparent p-0 text-[1em];

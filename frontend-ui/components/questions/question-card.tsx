@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { Avatar } from "@/components/ui/avatar";
 import type { AnswerStats } from "@/lib/api/answers";
-import { excerpt, formatDate, plural } from "@/lib/format";
+import { excerpt } from "@/lib/excerpt";
+import { formatDate, plural } from "@/lib/format";
 import type { QuestionSummary } from "@/lib/question-list";
 
 export function QuestionCard({ question }: { question: QuestionSummary }) {

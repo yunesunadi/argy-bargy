@@ -43,7 +43,7 @@ Every table has `id` (integer primary key) and `created_at` / `updated_at` (`TIM
 | Column | Type | Notes |
 |---|---|---|
 | `title` | text, not null | |
-| `body` | text, not null | HTML from the frontend's Summernote editor |
+| `body` | text, not null | Markdown |
 | `tags` | `ARRAY(Integer)`, not null | tag IDs; not validated against `tags` |
 | `author_id` | integer, not null | user ID from the JWT |
 
@@ -63,7 +63,7 @@ When a question is returned with expanded tags, the `tags` array is resolved to 
 
 | Column | Type | Notes |
 |---|---|---|
-| `body` | text, not null | |
+| `body` | text, not null | Markdown |
 | `question_id` | integer, not null | question in question-service |
 | `author_id` | integer, not null | user ID from the JWT |
 
@@ -197,8 +197,8 @@ Request and response bodies are JSON unless stated otherwise. "Auth" means a Bea
 | GET | `/questions/tagged/{tag_id}` | no | | `Question[]` whose `tags` contain `tag_id`, newest first | 200 |
 | GET | `/questions/author/{author_id}` | no | | `Question[]`, newest first | 200 |
 | GET | `/questions/{id}` | no | | `Question` | 200; 404 |
-| POST | `/questions/` | yes | `{title, body, tags: int[]}` | `QuestionResponse` | 201 |
-| PUT | `/questions/{id}` | yes | `{title, body, tags: int[]}` (full replace) | `QuestionResponse` | 200; 404; 403 not the author |
+| POST | `/questions/` | yes | `{title, body, tags: int[]}`: title 1 to 150 characters, body 1 to 30,000, 1 to 4 tags | `QuestionResponse` | 201; 422 outside the limits |
+| PUT | `/questions/{id}` | yes | Same as `POST` (full replace) | `QuestionResponse` | 200; 422 outside the limits; 404; 403 not the author |
 | DELETE | `/questions/{id}` | yes | | none | 204; 404; 403 not the author. Schedules delete cleanup |
 | GET | `/tags/` | no | query `limit`, `skip`, `search` (name) | `Tag[]`, newest first | 200 |
 | POST | `/tags/` | yes | `{name, description}` | `Tag` | 201 |
@@ -221,8 +221,8 @@ Request and response bodies are JSON unless stated otherwise. "Auth" means a Bea
 | GET | `/answers/by_ids` | no | query `ids` | `Answer[]` | 200; 400 if `ids` empty |
 | GET | `/answers/author/{author_id}` | no | | `Answer[]`, newest first | 200 |
 | GET | `/answers/{id}` | no | | `Answer` | 200; 404 |
-| POST | `/answers/` | yes | `{body, question_id}` | `Answer` | 201; 404 question does not exist; 503/502 question-service unavailable |
-| PUT | `/answers/{id}` | yes | `{body}` | `Answer` | 200; 404; 403 not the author |
+| POST | `/answers/` | yes | `{body, question_id}`: body 1 to 30,000 characters | `Answer` | 201; 422 outside the limits; 404 question does not exist; 503/502 question-service unavailable |
+| PUT | `/answers/{id}` | yes | `{body}` | `Answer` | 200; 422 outside the limits; 404; 403 not the author |
 | DELETE | `/answers/{id}` | yes | | none | 204; 404; 403 not the author. Schedules interaction cleanup |
 | DELETE | `/answers/cleanup/by_question/{question_id}` | no | | none | 204; 409 question still exists; 503/502. Deletes the question's answers and their accepted-answer rows |
 | GET | `/right_answers/by_answer_ids` | no | query `answer_ids` | `RightAnswer[]` | 200; 400 if empty |

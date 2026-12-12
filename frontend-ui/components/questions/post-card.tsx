@@ -33,7 +33,7 @@ export function PostCard(props: Props) {
             Accepted answer
           </p>
         )}
-        <PostBody html={post.body} />
+        <PostBody markdown={post.body} />
         <div className="mt-4 flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-sm">
           {details?.votes && (
             <span>

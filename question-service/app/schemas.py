@@ -1,6 +1,6 @@
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, Field, StringConstraints
 from datetime import datetime
-from typing import List
+from typing import Annotated, List
 
 class QuestionBase(BaseModel):
   title: str
@@ -8,10 +8,14 @@ class QuestionBase(BaseModel):
   tags: List[int]
 
 
+# The limits apply only to what users send. Responses must still accept older,
+# longer posts, so they stay out of QuestionBase.
 class QuestionCreate(QuestionBase):
-  pass
+  title: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=150)]
+  body: Annotated[str, StringConstraints(max_length=30000, pattern=r"\S")]
+  tags: Annotated[List[int], Field(min_length=1, max_length=4)]
 
-class QuestionUpdate(QuestionBase):
+class QuestionUpdate(QuestionCreate):
   pass
 
 class TagBase(BaseModel):
