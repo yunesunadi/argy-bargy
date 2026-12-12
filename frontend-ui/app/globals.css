@@ -78,3 +78,60 @@
     outline-offset: 3px;
   }
 }
+
+/* Post content is HTML from users, so its tags can't carry Tailwind classes. */
+@layer components {
+  .post-body {
+    @apply wrap-anywhere;
+
+    > * + *,
+    li > * + *,
+    blockquote > * + * {
+      @apply mt-4;
+    }
+    div:empty {
+      @apply hidden;
+    }
+    h3,
+    h4,
+    h5,
+    h6 {
+      @apply text-lg leading-tight font-semibold;
+    }
+    a {
+      @apply font-medium text-link underline;
+    }
+    ul {
+      @apply list-disc pl-6;
+    }
+    ol {
+      @apply list-decimal pl-6;
+    }
+    li + li {
+      @apply mt-1.5;
+    }
+    blockquote {
+      @apply border-l-2 border-border pl-4 text-muted;
+    }
+    code,
+    kbd {
+      @apply rounded-md bg-soft px-1.5 py-0.5 font-mono text-[0.9em];
+    }
+    pre {
+      @apply overflow-x-auto rounded-xl bg-ground px-4 py-3.5 font-mono text-sm wrap-normal;
+    }
+    pre code {
+      @apply bg-transparent p-0 text-[1em];
+    }
+    table {
+      @apply block overflow-x-auto;
+    }
+    th,
+    td {
+      @apply border border-border px-3 py-1.5 text-left;
+    }
+    hr {
+      @apply border-border;
+    }
+  }
+}

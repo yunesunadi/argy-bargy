@@ -90,11 +90,15 @@ The Unanswered tab compares the two services' results on the Next.js server. The
 - The login cookie ends when the token does. The old one had no expiry.
 
 ### 5. Question page, read only
-- [ ] Question, answers, comments, votes, bookmarks, accepted answer
-- [ ] One safe component for showing post content
-- [ ] Comments shown as plain text
+- [x] Question, answers, comments, votes, bookmarks, accepted answer
+- [x] One safe component for showing post content
+- [x] Comments shown as plain text
 
 **Learn:** dynamic routes, streaming, safe content rendering.
+
+- `components/post-body.tsx` is the only place that shows post HTML. It keeps a short list of safe tags and drops everything else, including copied styling and images.
+- Answers: accepted first, then the best score (votes for minus against). Comments: oldest first. The old page showed the newest first for both.
+- The user's own votes and bookmark appear in step 8, together with the buttons.
 
 ### 6. Editor and asking a question
 - [ ] Backend: `body_format` (`html` or `markdown`, default `html`) on questions and answers, plus length limits

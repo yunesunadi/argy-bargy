@@ -10,8 +10,15 @@ const links = [
 ];
 
 export function NavLinks() {
-  const pathname = usePathname();
+  return <Links pathname={usePathname()} />;
+}
 
+/** The links before the address is known: the same, with none highlighted. */
+export function NavLinksFallback() {
+  return <Links pathname="" />;
+}
+
+function Links({ pathname }: { pathname: string }) {
   return (
     <nav aria-label="Main" className="order-last flex w-full gap-1 md:order-none md:w-auto">
       {links.map(({ href, label }) => {

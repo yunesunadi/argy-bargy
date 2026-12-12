@@ -25,3 +25,7 @@ export function getQuestions(params: {
 export function getQuestionCount(search?: string) {
   return apiGet<number>("question-service", "/questions/count", { search });
 }
+
+export function getQuestion(id: number) {
+  return apiGet<Question>("question-service", `/questions/${id}`);
+}

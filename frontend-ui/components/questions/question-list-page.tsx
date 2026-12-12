@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { Message } from "@/components/message";
+import { MissingDetails } from "@/components/missing-details";
 import { Pagination } from "@/components/pagination";
 import { buttonStyles } from "@/components/ui/button";
 import { ApiError } from "@/lib/api/client";
@@ -108,13 +109,7 @@ async function Results({ view, searchParams }: Props) {
         {plural(total, "question")}
       </p>
 
-      {missing.length > 0 && (
-        <div className="mb-3">
-          <Message tone="warning" title="Some details are missing.">
-            We couldn&apos;t load {joinWords(missing)}.
-          </Message>
-        </div>
-      )}
+      <MissingDetails missing={missing} />
 
       {questions.length > 0 ? (
         <div className="flex flex-col gap-3">
@@ -187,8 +182,4 @@ function listUrl(view: QuestionView, search: string, page = 1) {
   if (search) query.set("search", search);
   if (page > 1) query.set("page", String(page));
   return query.size > 0 ? `${paths[view]}?${query}` : paths[view];
-}
-
-function joinWords(words: string[]) {
-  return new Intl.ListFormat("en-GB").format(words);
 }

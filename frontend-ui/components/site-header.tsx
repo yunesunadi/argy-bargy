@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { AccountMenu } from "./auth/account-menu";
-import { NavLinks } from "./nav-links";
+import { NavLinks, NavLinksFallback } from "./nav-links";
 
 export function SiteHeader() {
   return (
@@ -12,7 +12,10 @@ export function SiteHeader() {
       >
         Argy-Bargy
       </Link>
-      <NavLinks />
+      {/* An address like /questions/16 isn't known when the page is built. */}
+      <Suspense fallback={<NavLinksFallback />}>
+        <NavLinks />
+      </Suspense>
       {/* Who is logged in is only known per visitor, so this part streams in
           while the rest of the header shows at once. */}
       <div className="ml-auto flex min-h-11 items-center">

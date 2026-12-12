@@ -4,8 +4,8 @@ import {
   getAnsweredQuestionIds,
   getAnswerStats,
 } from "./api/answers";
-import { ApiError } from "./api/client";
 import { getVoteStats, type VoteStats } from "./api/interactions";
+import { optional } from "./api/optional";
 import {
   getQuestionCount,
   getQuestions,
@@ -85,15 +85,4 @@ async function findUnanswered(search: string, page: number) {
     questions: unanswered.slice(start, start + PAGE_SIZE),
     total: unanswered.length,
   };
-}
-
-/** Turns a failed backend call into undefined so the rest can still be shown. */
-async function optional<T>(call: Promise<T>): Promise<T | undefined> {
-  try {
-    return await call;
-  } catch (error) {
-    if (!(error instanceof ApiError)) throw error;
-    console.error(error.message);
-    return undefined;
-  }
 }

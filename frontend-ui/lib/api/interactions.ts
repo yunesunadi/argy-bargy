@@ -12,3 +12,28 @@ export async function getVoteStats(entity: Entity, ids: number[]) {
   );
   return stats[entity] ?? {};
 }
+
+export type Comment = {
+  id: number;
+  body: string;
+  entity_id: number;
+  author_id: number;
+  created_at: string;
+};
+
+/** Comments on all of these posts, newest first. `ids` must not be empty. */
+export function getComments(entity: Entity, ids: number[]) {
+  return apiGet<Comment[]>("interaction-service", "/comments/", {
+    entity,
+    entity_ids: ids,
+  });
+}
+
+export async function getBookmarkCount(questionId: number) {
+  const stats = await apiGet<Record<number, { bookmarks_count: number }>>(
+    "interaction-service",
+    "/bookmarks/stats_by_question_ids",
+    { question_ids: [questionId] },
+  );
+  return stats[questionId]?.bookmarks_count ?? 0;
+}
