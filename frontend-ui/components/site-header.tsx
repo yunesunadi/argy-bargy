@@ -1,6 +1,7 @@
 import Link from "next/link";
+import { Suspense } from "react";
+import { AccountMenu } from "./auth/account-menu";
 import { NavLinks } from "./nav-links";
-import { buttonStyles } from "./ui/button";
 
 export function SiteHeader() {
   return (
@@ -12,16 +13,12 @@ export function SiteHeader() {
         Argy-Bargy
       </Link>
       <NavLinks />
-      <div className="ml-auto flex items-center">
-        <Link
-          href="/login"
-          className="inline-flex min-h-11 items-center px-3 font-medium hover:underline"
-        >
-          Log in
-        </Link>
-        <Link href="/register" className={buttonStyles("solid")}>
-          Register
-        </Link>
+      {/* Who is logged in is only known per visitor, so this part streams in
+          while the rest of the header shows at once. */}
+      <div className="ml-auto flex min-h-11 items-center">
+        <Suspense>
+          <AccountMenu />
+        </Suspense>
       </div>
     </header>
   );

@@ -15,6 +15,17 @@ export function plural(count: number, word: string) {
   return `${count} ${word}${count === 1 ? "" : "s"}`;
 }
 
+/** "Thiri Aung" becomes "TA". */
+export function initials(name = "?") {
+  return name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((word) => [...word][0])
+    .join("")
+    .toUpperCase();
+}
+
 const entities: Record<string, string> = {
   "&nbsp;": " ",
   "&lt;": "<",

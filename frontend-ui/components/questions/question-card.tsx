@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Avatar } from "@/components/ui/avatar";
 import type { AnswerStats } from "@/lib/api/answers";
 import { excerpt, formatDate, plural } from "@/lib/format";
 import type { QuestionSummary } from "@/lib/question-list";
@@ -8,12 +9,7 @@ export function QuestionCard({ question }: { question: QuestionSummary }) {
 
   return (
     <article className="flex items-end gap-3">
-      <div
-        aria-hidden
-        className="hidden size-9 shrink-0 items-center justify-center rounded-full bg-solid text-[0.8125rem] font-semibold text-on-solid sm:flex"
-      >
-        {initials(author?.name)}
-      </div>
+      <Avatar name={author?.name} className="hidden sm:flex" />
       <div className="min-w-0 flex-1 rounded-card rounded-bl-sm bg-surface px-5 py-4">
         <h2 className="text-xl leading-tight font-semibold wrap-anywhere">
           <Link href={`/questions/${id}`} className="hover:underline">
@@ -74,14 +70,4 @@ function AnswerBadge({ stats }: { stats: AnswerStats }) {
       {stats.has_right_answer && ", 1 accepted"}
     </span>
   );
-}
-
-function initials(name = "?") {
-  return name
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((word) => [...word][0])
-    .join("")
-    .toUpperCase();
 }

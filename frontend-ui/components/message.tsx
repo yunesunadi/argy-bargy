@@ -1,4 +1,5 @@
 const tones = {
+  info: { border: "border-link", text: "text-link" },
   success: { border: "border-success", text: "text-success" },
   warning: { border: "border-warning", text: "text-warning" },
   error: { border: "border-accent", text: "text-accent" },

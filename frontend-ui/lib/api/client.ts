@@ -41,14 +41,16 @@ function buildUrl(service: Service, path: string, params: Params) {
   return url;
 }
 
-export async function apiGet<T>(
+async function request<T>(
   service: Service,
   path: string,
-  params: Params = {},
+  params: Params,
+  init: RequestInit,
 ): Promise<T> {
   let response: Response;
   try {
     response = await fetch(buildUrl(service, path, params), {
+      ...init,
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
   } catch (error) {
@@ -64,4 +66,25 @@ export async function apiGet<T>(
   }
 
   return response.json();
+}
+
+export function apiGet<T>(service: Service, path: string, params: Params = {}) {
+  return request<T>(service, path, params, {});
+}
+
+/** Sends JSON, or a form when the body is a URLSearchParams. */
+export function apiPost<T>(
+  service: Service,
+  path: string,
+  body: URLSearchParams | object,
+) {
+  // fetch sets the right Content-Type for URLSearchParams by itself.
+  const init =
+    body instanceof URLSearchParams
+      ? { body }
+      : {
+          body: JSON.stringify(body),
+          headers: { "Content-Type": "application/json" },
+        };
+  return request<T>(service, path, {}, { method: "POST", ...init });
 }

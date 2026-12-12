@@ -79,11 +79,15 @@ New addresses: `/questions/{id}`, `/questions/ask`, `/tags/{id}` and `/users/{id
 The Unanswered tab compares the two services' results on the Next.js server. The old page sent every unanswered ID back in the URL, which would fail once there were too many.
 
 ### 4. Login
-- [ ] Register, log in, log out
-- [ ] Session helper, and the signed-in user in the navigation
-- [ ] Return to the original page after login
+- [x] Register, log in, log out
+- [x] Session helper, and the signed-in user in the navigation
+- [x] Return to the original page after login
 
 **Learn:** Server Actions, `useActionState`, cookies, checking login on the server.
+
+- `getSession()` in `lib/session.ts` gives the user ID and token; `getCurrentUser()` adds the name. Server Actions in later steps start with `getSession()`.
+- `/login?next=/some/page` returns there after login, only within this site. Pages that need a login add `&required=1` to show "Log in first".
+- The login cookie ends when the token does. The old one had no expiry.
 
 ### 5. Question page, read only
 - [ ] Question, answers, comments, votes, bookmarks, accepted answer
