@@ -16,8 +16,6 @@ The system is four independent FastAPI backends and a Next.js frontend, each in 
 | `interaction-service` | 8003 | `comments`, `votes`, `bookmarks` | own PostgreSQL |
 | `frontend-ui` | 3000 | nothing; Next.js web UI | none |
 
-The old Jinja2 frontend in `frontend/` is kept only for reference. Nothing runs or builds it.
-
 Every backend exposes `GET /` returning `{"message": "<Name> service is running..."}`, serves Swagger UI at `/docs`, and enables CORS for all origins, methods and headers with credentials allowed.
 
 ## Services and data ownership
@@ -349,7 +347,7 @@ The app database URL is `postgresql://...?sslmode={DATABASE_SSLMODE}`, with `&ch
 
 ## Deployment and CI
 
-**Containers.** Every backend's `Dockerfile` uses `python:3.12-slim`, installs `requirements.txt`, and runs `uvicorn app.main:app --host 0.0.0.0 --port 8000`. `frontend-ui/Dockerfile` uses `node:22-slim` and has two targets: `dev` runs `next dev`; the default one holds only Next.js's standalone output and runs `node server.js` on port 3000 as a non-root user. Its `.dockerignore` keeps env files out, so settings are given when the container starts.
+**Containers.** Every backend's `Dockerfile` uses `python:3.12-slim`, installs `requirements.txt`, and runs `uvicorn app.main:app --host 0.0.0.0 --port 8000`. `frontend-ui/Dockerfile` uses `node:22-slim` and has two targets: `dev` runs `next dev`; the default one holds only Next.js's standalone output and runs `node server.js` on port 3000 as a non-root user. Every service's `.dockerignore` keeps env files out of its image, so settings are given when the container starts.
 
 **Dev stack.** `docker-compose-dev.yml` runs the five services, publishing the backends' container port 8000 as host ports 8000 (question), 8001 (user), 8002 (answer) and 8003 (interaction), and the frontend on 3000. Each service mounts its source directory as a volume, reloads on changes (the frontend keeps `node_modules` and `.next` in volumes of its own), loads its `.env.dev`, and uses `restart: unless-stopped`. Compose does not run PostgreSQL; the databases are external. Inside Compose, base URLs must point at container names on port 8000.
 

@@ -216,8 +216,7 @@ argy-bargy-microservices/
 ├── user-service/               # Users & authentication API
 ├── answer-service/             # Answers & accepted answers API
 ├── interaction-service/        # Comments, votes & bookmarks API
-├── frontend-ui/                # Next.js web UI
-└── frontend/                   # Old Jinja2 web UI, kept only for reference; not run or supported
+└── frontend-ui/                # Next.js web UI
 ```
 
 Every backend service follows the same layout:

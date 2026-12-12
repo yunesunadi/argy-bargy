@@ -1,6 +1,6 @@
 # Argy-Bargy
 
-A StackOverflow-style Q&A platform: four FastAPI backends and a Next.js frontend. The frontend was migrated from `frontend/` to `frontend-ui/`; the last step is deciding what happens to the old folder.
+A StackOverflow-style Q&A platform: four FastAPI backends and a Next.js frontend.
 
 ## Where things are
 
@@ -10,22 +10,21 @@ A StackOverflow-style Q&A platform: four FastAPI backends and a Next.js frontend
 | `user-service/` | 8001 | Users, login; the only service that issues JWTs |
 | `answer-service/` | 8002 | Answers and accepted answers (`right_answers`) |
 | `interaction-service/` | 8003 | Comments, votes, bookmarks |
-| `frontend-ui/` | 3000 | New Next.js frontend; all UI work goes here |
-| `frontend/` | – | Old Jinja2 frontend. **Read-only reference: don't run, edit or support it** |
+| `frontend-ui/` | 3000 | Next.js frontend; all UI work goes here |
 
 Read before working:
 
 - `PROJECT_SPEC.md`: data models, every endpoint, auth, page behavior. Look here before guessing an API's shape.
-- `frontend-ui/MIGRATION_PLAN.md`: migration steps, progress, decisions and design tokens.
+- `frontend-ui/MIGRATION_PLAN.md`: how the Jinja2 frontend was replaced (finished), with decisions and design tokens.
 - `frontend-ui/AGENTS.md`: rules for this Next.js version.
 - `README.md`: setup and environment variables.
 
 ## How we work
 
-- The user is learning Next.js through this migration. Do **one step of the plan at a time**, explain the new idea in plain words, then stop for review.
+- The user is learning Next.js through this project. Split larger work into steps and do **one step at a time**: explain the new idea in plain words, then stop for review.
 - Design a page in Claude Design and get the user's OK before coding it. The chosen look is "Debate"; the link is in the plan.
 - Look up library APIs in Context7. For Next.js, also read `frontend-ui/node_modules/next/dist/docs/`, which matches the installed version.
-- Tick off finished items in the plan. Keep `PROJECT_SPEC.md` in step with backend changes.
+- Keep `PROJECT_SPEC.md` in step with changes to the backends and pages.
 - Don't commit or push unless asked.
 
 ## Commands
@@ -72,4 +71,4 @@ The local `.env` files expect PostgreSQL on `localhost:5432`. If it isn't runnin
 
 ## Later
 
-LLM features are planned after the migration, probably as a separate `ai-service`. Posts are saved as Markdown partly for that reason.
+LLM features are planned next, probably as a separate `ai-service`. Posts are saved as Markdown partly for that reason.

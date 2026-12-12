@@ -1,0 +1,8 @@
+# Never copied into the image. Env files hold passwords and keys, so the
+# container gets its settings when it starts.
+.env*
+*.pem
+venv
+**/__pycache__
+Dockerfile
+.dockerignore

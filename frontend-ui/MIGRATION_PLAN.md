@@ -1,5 +1,7 @@
 # Migration plan: `frontend` (FastAPI + Jinja2) → `frontend-ui` (Next.js)
 
+**Finished on 2026-12-12.** The old `frontend` folder is deleted; commit `fc53939` is the last one that has it.
+
 We migrate one step at a time. A step is finished only when it works in the browser and you understand how. The old `frontend` folder is a read-only reference: we read its code to see what each page does, but don't run, change or support it.
 
 ## How each step works
@@ -185,13 +187,13 @@ Split in four, one at a time:
 - [x] 11a: Go through every page and endpoint in `PROJECT_SPEC.md` and confirm it is covered
 - [x] 11b: Add caching where it helps
 - [x] 11c: Dockerfile, Compose, CI, README and spec
-- [ ] 11d: Decide whether to keep or delete the old `frontend` folder
+- [x] 11d: Decide whether to keep or delete the old `frontend` folder (deleted)
 
 **Learn:** Cache Components, `use cache`, tags and `updateTag`.
 
 - Old addresses such as `/questions/detail/15` and `/users/profile` don't work any more, and there are no redirects. Everything uses the new ones.
 - Left out on purpose: `per_page` in the address, deleting a comment from the profile (do it on the question page), and `GET /logout`, which any link or prefetch could trigger. Logging out is a button.
-- No frontend uses `PUT /comments/{id}`. Only the old one uses `/questions/unanswered` and its count, so they can go together with it in 11d.
+- No frontend uses `PUT /comments/{id}`. Only the old one used `/questions/unanswered` and its count. All three still exist in the backends and could be removed.
 - `apiGetShared()` in `lib/api/client.ts` caches an answer for every visitor, in one of three groups: `questions`, `tags`, `users`. An action that changes one names it in `changeAndRefresh()`, which empties the group, so the change shows at once.
 - Not cached: anything that depends on the login, and answers, comments, votes and bookmarks, which change often.
 - A change made outside this app, such as directly through a backend, can take a minute or more to show. The cache is in memory, so with several copies of the frontend each would have its own.
