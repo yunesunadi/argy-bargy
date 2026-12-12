@@ -1,0 +1,67 @@
+import "server-only"; // the build fails if browser code ever imports this file
+import { unstable_rethrow } from "next/navigation";
+
+const services = {
+  "question-service":
+    process.env.QUESTION_SERVICE_BASE_URL ?? "http://127.0.0.1:8000",
+  "user-service": process.env.USER_SERVICE_BASE_URL ?? "http://127.0.0.1:8001",
+  "answer-service":
+    process.env.ANSWER_SERVICE_BASE_URL ?? "http://127.0.0.1:8002",
+  "interaction-service":
+    process.env.INTERACTION_SERVICE_BASE_URL ?? "http://127.0.0.1:8003",
+};
+
+export type Service = keyof typeof services;
+
+type Param = string | number | undefined;
+type Params = Record<string, Param | Param[]>;
+
+const TIMEOUT_MS = 5000;
+
+/** A backend call that failed. `status` is null when the service never replied. */
+export class ApiError extends Error {
+  constructor(
+    readonly service: Service,
+    readonly status: number | null,
+    detail: string,
+  ) {
+    super(`${service}: ${detail}`);
+    this.name = "ApiError";
+  }
+}
+
+function buildUrl(service: Service, path: string, params: Params) {
+  const url = new URL(services[service].replace(/\/+$/, "") + path);
+  for (const [name, value] of Object.entries(params)) {
+    // Lists become repeated keys (?ids=1&ids=2), which is what FastAPI expects.
+    for (const item of [value].flat()) {
+      if (item !== undefined) url.searchParams.append(name, String(item));
+    }
+  }
+  return url;
+}
+
+export async function apiGet<T>(
+  service: Service,
+  path: string,
+  params: Params = {},
+): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(buildUrl(service, path, params), {
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+  } catch (error) {
+    // During a build Next.js stops requests that must wait for a visitor.
+    // That isn't a backend failure, so hand it back to Next.js.
+    unstable_rethrow(error);
+    const timedOut = error instanceof Error && error.name === "TimeoutError";
+    throw new ApiError(service, null, timedOut ? "timed out" : "unreachable");
+  }
+
+  if (!response.ok) {
+    throw new ApiError(service, response.status, `replied ${response.status}`);
+  }
+
+  return response.json();
+}

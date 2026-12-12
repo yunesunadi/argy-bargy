@@ -1,26 +1,80 @@
 @import "tailwindcss";
 
+/* Design tokens: change a value here and every page follows. */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+  color-scheme: light dark;
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --ground: #d9e8ff;
+  --surface: #ffffff;
+  --soft: #d9e8ff;
+  --ink: #16162b;
+  --muted: #4a4f6e;
+  --border: #16162b;
+  --link: #2b3fa8;
+  --accent: #bc2a15;
+  --on-accent: #ffffff;
+  --solid: #16162b;
+  --on-solid: #ffffff;
+  --success: #1b6b4a;
+  --warning: #7a4e00;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --ground: #10121f;
+    --surface: #1e2136;
+    --soft: #323a5e;
+    --ink: #f0f2fa;
+    --muted: #b3b9d3;
+    --border: #8189ad;
+    --link: #a9beff;
+    --accent: #ff8b75;
+    --on-accent: #16162b;
+    --solid: #f0f2fa;
+    --on-solid: #16162b;
+    --success: #7fddb0;
+    --warning: #f2c063;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* Turns the tokens into Tailwind classes, such as bg-ground and text-muted. */
+@theme inline {
+  /* Remove Tailwind's own palette so only our tokens can be used. */
+  --color-*: initial;
+
+  --color-ground: var(--ground);
+  --color-surface: var(--surface);
+  --color-soft: var(--soft);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --color-link: var(--link);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-solid: var(--solid);
+  --color-on-solid: var(--on-solid);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+
+  --font-sans: var(--font-figtree), sans-serif;
+  --font-heading: var(--font-bricolage), sans-serif;
+
+  --radius-card: 1.25rem;
+}
+
+@layer base {
+  body {
+    @apply bg-ground font-sans text-ink;
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply font-heading;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--link);
+    outline-offset: 3px;
+  }
 }
