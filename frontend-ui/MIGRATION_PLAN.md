@@ -68,11 +68,15 @@ Tiptap replaces the earlier EasyMDE suggestion, which was for the Jinja2 pages.
 **Learn:** App Router layouts, Server and Client Components.
 
 ### 3. Question list
-- [ ] `/questions` with search, pagination, author, vote and answer counts
-- [ ] `/questions/unanswered`
-- [ ] Keep showing the page with a warning when a supporting service is down
+- [x] `/questions` with search, pagination, author, vote and answer counts
+- [x] `/questions/unanswered`
+- [x] Keep showing the page with a warning when a supporting service is down
 
 **Learn:** async Server Components, parallel fetching, `Suspense`, `searchParams`.
+
+New addresses: `/questions/{id}`, `/questions/ask`, `/tags/{id}` and `/users/{id}`. Links to them already exist, and later steps build the pages.
+
+The Unanswered tab compares the two services' results on the Next.js server. The old page sent every unanswered ID back in the URL, which would fail once there were too many.
 
 ### 4. Login
 - [ ] Register, log in, log out
