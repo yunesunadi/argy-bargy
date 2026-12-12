@@ -41,6 +41,25 @@ export function getTaggedCount(tagId: number) {
   return apiGet<number>("question-service", `/questions/tagged/${tagId}/count`);
 }
 
+/** In no particular order. Deleted questions are left out. */
+export function getQuestionsByIds(ids: number[]) {
+  return apiGet<Question[]>("question-service", "/questions/by_ids", { ids });
+}
+
+/** Newest first. */
+export function getQuestionsByAuthor(authorId: number) {
+  return apiGet<Question[]>("question-service", `/questions/author/${authorId}`);
+}
+
+/** How many questions each of these users asked. */
+export function getQuestionCounts(authorIds: number[]) {
+  return apiGet<Record<number, number>>(
+    "question-service",
+    "/questions/count_by_author_ids",
+    { author_ids: authorIds },
+  );
+}
+
 export function getQuestion(id: number) {
   return apiGet<Question>("question-service", `/questions/${id}`);
 }

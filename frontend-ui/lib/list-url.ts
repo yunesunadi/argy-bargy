@@ -22,3 +22,17 @@ export function listUrl(path: string, search: string, page = 1) {
 export function pageRange(page: number, size: number) {
   return { limit: size, skip: (page - 1) * size };
 }
+
+/** One page of a list, and how many rows the whole list has. */
+export type ListPage<Item> = {
+  items: Item[];
+  total: number;
+  /** Details that couldn't be loaded. */
+  missing: string[];
+};
+
+/** Cuts one page out of a list that was loaded whole. */
+export function slicePage<Item>(items: Item[], page: number, size: number) {
+  const start = (page - 1) * size;
+  return items.slice(start, start + size);
+}

@@ -32,6 +32,34 @@ export function getAnswers(questionId: number) {
   });
 }
 
+/** In no particular order. Deleted answers are left out. */
+export function getAnswersByIds(ids: number[]) {
+  return apiGet<Answer[]>("answer-service", "/answers/by_ids", { ids });
+}
+
+/** Newest first. */
+export function getAnswersByAuthor(authorId: number) {
+  return apiGet<Answer[]>("answer-service", `/answers/author/${authorId}`);
+}
+
+/** How many answers each of these users wrote. */
+export function getAnswerCounts(authorIds: number[]) {
+  return apiGet<Record<number, number>>(
+    "answer-service",
+    "/answers/count_by_author_ids",
+    { author_ids: authorIds },
+  );
+}
+
+/** The answers this user accepted on their own questions. */
+export function getAcceptancesByUser(userId: number) {
+  return apiGet<{ answer_id: number; created_at: string }[]>(
+    "answer-service",
+    "/right_answers/by_user_id",
+    { user_id: userId },
+  );
+}
+
 /**
  * Which of these answers are accepted. `id` belongs to the acceptance itself,
  * not to the answer. `answerIds` must not be empty.

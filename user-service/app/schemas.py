@@ -3,10 +3,10 @@ from datetime import datetime
 from pydantic import EmailStr
 from typing import Optional
 
-class UserOut(BaseModel):
+# What anyone may see. Emails stay out of it.
+class UserPublic(BaseModel):
   id: int
   name: str
-  email: EmailStr
   location: Optional[str] = None
   position: Optional[str] = None
   about_me: Optional[str] = None
@@ -18,6 +18,10 @@ class UserOut(BaseModel):
 
   class Config:
     from_attributes = True
+
+# Only for users themselves.
+class UserOut(UserPublic):
+  email: EmailStr
 
 class UserCreate(BaseModel):
   name: str
@@ -40,7 +44,6 @@ class TokenData(BaseModel):
 class UserInfo(BaseModel):
   id: int
   name: str
-  email: EmailStr
   created_at: datetime
 
   class Config:

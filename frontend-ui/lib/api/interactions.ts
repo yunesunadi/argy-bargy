@@ -30,6 +30,32 @@ export function getComments(entity: Entity, ids: number[]) {
   });
 }
 
+/** Every comment this user wrote on questions, or on answers. */
+export function getCommentsByUser(entity: Entity, userId: number) {
+  return apiGet<Comment[]>(
+    "interaction-service",
+    "/comments/entity_and_user_id",
+    { entity, user_id: userId },
+  );
+}
+
+/** Every vote this user gave to questions, or to answers. */
+export function getVotesByUser(entity: Entity, userId: number) {
+  return apiGet<(Vote & { created_at: string })[]>(
+    "interaction-service",
+    "/votes/entity_and_user_id",
+    { entity, user_id: userId },
+  );
+}
+
+export function getBookmarksByUser(userId: number) {
+  return apiGet<{ question_id: number; created_at: string }[]>(
+    "interaction-service",
+    "/bookmarks/by_user_id",
+    { user_id: userId },
+  );
+}
+
 export async function getBookmarkCount(questionId: number) {
   const stats = await apiGet<Record<number, { bookmarks_count: number }>>(
     "interaction-service",

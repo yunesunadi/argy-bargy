@@ -157,14 +157,23 @@ The old posts in the local database were converted on 2026-12-12. Any other data
 - Two people creating the same tag at the same moment could both succeed. Only a unique index, which needs a migration, can prevent that.
 
 ### 10. Users and profiles
-- [ ] User list and public profiles, with the ten activity tabs sharing one layout
-- [ ] Own profile: edit details, email and password
-- [ ] "About me" shown as plain text
-- [ ] Backend: `/users/count`, and stop returning emails publicly
+Split in two: 10a is everything except editing, 10b is editing your own profile.
+
+- [x] 10a: User list and public profiles, with the ten activity tabs sharing one layout
+- [x] 10a: "About me" shown as plain text
+- [x] 10a: Backend: `/users/count`, and stop returning emails publicly
+- [ ] 10b: Own profile: edit details, email and password
 
 **Learn:** nested layouts, dynamic segments for tabs.
 
-The old `user.py` is 1,841 lines, mostly because the tabs repeat the same code. This step may be split in two.
+- `app/users/[id]/layout.tsx` draws the profile and the tabs and stays in place; `[tab]/page.tsx` is one file for all ten lists. `tab-results.tsx` says how each tab differs. The old `user.py` repeated that code in 1,841 lines.
+- `lib/profile-tabs.ts` holds the tabs and their addresses, such as `/users/4/answers`. Comments and Votes have a second row of tabs.
+- `ListResults` in `components/lists/` shows one page of any list: count, cards, page numbers, empty and error messages.
+- `profileLinks()` only turns normal web addresses into links. The old page linked anything, even `javascript:`.
+- Only `GET /users/me` returns an email, and only your own. 10b can use it.
+- Bookmarks and votes are public, as on the old site.
+- `ScrollToLinkedAnswer` makes links such as `/questions/15#answer-9` work, because answers load after the page.
+- 10b still needs its design, the "Edit profile" button and length limits for the profile fields.
 
 ### 11. Switch over
 - [ ] Go through every page and endpoint in `PROJECT_SPEC.md` and confirm it is covered

@@ -1,4 +1,5 @@
 from fastapi import BackgroundTasks, Response, status, HTTPException, Depends, APIRouter, Query
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 from typing import List, Optional, Dict
 from .. import models, schemas
@@ -68,6 +69,24 @@ def get_answers_by_ids(
   answers = db.query(models.Answer).filter(models.Answer.id.in_(ids)).all()
 
   return answers
+
+@router.get("/count_by_author_ids", response_model=Dict[int, int])
+def get_answers_count_by_author_ids(
+  author_ids: List[int] = Query(default=[]),
+  db: Session = Depends(get_db),
+):
+  if not author_ids:
+    raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="author ids are required")
+
+  rows = (
+    db.query(models.Answer.author_id, func.count(models.Answer.id))
+      .filter(models.Answer.author_id.in_(author_ids))
+      .group_by(models.Answer.author_id)
+      .all()
+  )
+
+  # Authors without answers have no row, so start everyone at 0.
+  return {author_id: 0 for author_id in author_ids} | {author_id: count for author_id, count in rows}
 
 @router.get("/author/{author_id}", response_model=List[schemas.Answer])
 def get_answers_by_author(author_id: int, db: Session = Depends(get_db)):

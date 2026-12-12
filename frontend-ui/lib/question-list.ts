@@ -9,12 +9,14 @@ import { optional } from "./api/optional";
 import {
   getQuestionCount,
   getQuestions,
+  getQuestionsByAuthor,
+  getQuestionsByIds,
   getTaggedCount,
   getTaggedQuestions,
   type Question,
 } from "./api/questions";
 import { type Author, getAuthors } from "./api/users";
-import { pageRange } from "./list-url";
+import { type ListPage, pageRange, slicePage } from "./list-url";
 
 export const PAGE_SIZE = 5;
 
@@ -27,13 +29,7 @@ export type QuestionSummary = Question & {
   author?: Author;
 };
 
-/** One page of a list, and how many questions the whole list has. */
-export type QuestionPage = {
-  questions: QuestionSummary[];
-  total: number;
-  /** What couldn't be loaded. */
-  missing: string[];
-};
+export type QuestionPage = ListPage<QuestionSummary>;
 
 /** Throws an ApiError when the questions themselves can't be loaded. */
 export async function getQuestionList(
@@ -59,9 +55,32 @@ export async function getTaggedList(
   return { total, ...(await addDetails(questions)) };
 }
 
+/** The questions one user asked. */
+export async function getAuthorList(
+  authorId: number,
+  page: number,
+): Promise<QuestionPage> {
+  const questions = await getQuestionsByAuthor(authorId);
+  const shown = slicePage(questions, page, PAGE_SIZE);
+  return { total: questions.length, ...(await addDetails(shown)) };
+}
+
+/** The questions with these IDs, in the order of the IDs. */
+export async function getPickedList(
+  ids: number[],
+  page: number,
+): Promise<QuestionPage> {
+  const shownIds = slicePage(ids, page, PAGE_SIZE);
+  const found = shownIds.length > 0 ? await getQuestionsByIds(shownIds) : [];
+  const questions = shownIds.flatMap(
+    (id) => found.find((question) => question.id === id) ?? [],
+  );
+  return { total: ids.length, ...(await addDetails(questions)) };
+}
+
 /** Adds what the other services know about these questions. */
 async function addDetails(questions: Question[]) {
-  if (questions.length === 0) return { questions, missing: [] };
+  if (questions.length === 0) return { items: [], missing: [] };
 
   const ids = questions.map((question) => question.id);
   const authorIds = [...new Set(questions.map((q) => q.author_id))];
@@ -86,7 +105,7 @@ async function addDetails(questions: Question[]) {
     !authors && "author names",
   ].filter((name) => name !== false);
 
-  return { questions: summaries, missing };
+  return { items: summaries, missing };
 }
 
 async function findAll(search: string, page: number) {
@@ -106,9 +125,8 @@ async function findUnanswered(search: string, page: number) {
   ]);
   const answered = new Set(answeredIds);
   const unanswered = questions.filter((question) => !answered.has(question.id));
-  const start = (page - 1) * PAGE_SIZE;
   return {
-    questions: unanswered.slice(start, start + PAGE_SIZE),
+    questions: slicePage(unanswered, page, PAGE_SIZE),
     total: unanswered.length,
   };
 }

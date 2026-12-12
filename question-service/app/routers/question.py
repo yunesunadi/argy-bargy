@@ -1,6 +1,7 @@
 from fastapi import BackgroundTasks, Query, Response, status, HTTPException, Depends, APIRouter
+from sqlalchemy import func
 from sqlalchemy.orm import Session
-from typing import List, Optional
+from typing import Dict, List, Optional
 from .. import models, schemas
 from ..database import get_db
 from ..oauth2 import get_current_user_id
@@ -122,6 +123,24 @@ def get_questions_tagged(
 @router.get("/tagged/{tag_id}/count")
 def get_questions_tagged_count(tag_id: int, db: Session = Depends(get_db)):
   return db.query(models.Question).filter(models.Question.tags.contains([tag_id])).count()
+
+@router.get("/count_by_author_ids", response_model=Dict[int, int])
+def get_questions_count_by_author_ids(
+  author_ids: List[int] = Query(default=[]),
+  db: Session = Depends(get_db),
+):
+  if not author_ids:
+    raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="author ids are required")
+
+  rows = (
+    db.query(models.Question.author_id, func.count(models.Question.id))
+      .filter(models.Question.author_id.in_(author_ids))
+      .group_by(models.Question.author_id)
+      .all()
+  )
+
+  # Authors without questions have no row, so start everyone at 0.
+  return {author_id: 0 for author_id in author_ids} | {author_id: count for author_id, count in rows}
 
 @router.get("/author/{author_id}", response_model=List[schemas.Question])
 def get_questions_by_author(author_id: int, db: Session = Depends(get_db)):

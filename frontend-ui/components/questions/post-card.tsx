@@ -18,6 +18,7 @@ import { Bubble } from "./accepted";
 import { BookmarkButton } from "./bookmark-button";
 import { PostControls } from "./post-controls";
 import { VoteButtons } from "./vote-buttons";
+import { VoteCount } from "./vote-count";
 
 /** Who is looking at the page. `userId` is null when logged out. */
 export type Viewer = { userId: number | null; questionId: number };
@@ -48,7 +49,7 @@ export function PostCard(props: Props) {
       id={`${entity}-${post.id}`}
       tabIndex={-1} // lets the page move the focus to a new answer
       aria-label={label}
-      className="flex items-end gap-3 rounded-card"
+      className="flex scroll-mt-4 items-end gap-3 rounded-card"
     >
       <Avatar name={details?.author?.name} className="hidden sm:flex" />
       <Bubble answerId={entity === "answer" ? post.id : undefined}>
@@ -134,12 +135,7 @@ function Votes({
   if (mine !== undefined) {
     return <VoteButtons entity={entity} postId={post.id} votes={{ ...votes, mine }} />;
   }
-  return (
-    <span>
-      <strong className="font-semibold">{votes.upvotes_count}</strong> for,{" "}
-      <strong className="font-semibold">{votes.downvotes_count}</strong> against
-    </span>
-  );
+  return <VoteCount votes={votes} />;
 }
 
 function BookmarkCount({

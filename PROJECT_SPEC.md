@@ -174,16 +174,19 @@ Request and response bodies are JSON unless stated otherwise. "Auth" means a Bea
 |---|---|---|---|---|---|
 | POST | `/login` | no | form: `username` (email), `password` | `Token` | 200; 404 user does not exist; 401 invalid credentials |
 | POST | `/register` | no | `{name, email, password}` | `Token` | 201; 409 email already registered |
-| GET | `/users/` | no | query `limit`, `skip`, `search` (name) | `UserOut[]`, newest first | 200 |
+| GET | `/users/` | no | query `limit`, `skip`, `search` (name) | `UserPublic[]`, newest first | 200 |
+| GET | `/users/count` | no | query `search` (name) | integer | 200 |
+| GET | `/users/me` | yes | | `UserOut` of the caller | 200 |
 | GET | `/users/info_by_user_ids` | no | query `user_ids` | `UserInfo[]` | 200 (empty list for no IDs) |
-| GET | `/users/{id}` | no | | `UserOut` | 200; 404 |
+| GET | `/users/{id}` | no | | `UserPublic` | 200; 404 |
 | PUT | `/users/` | yes | `UserUpdate` (all fields optional) | `UserOut` | 200; 404; 422 if `name` is sent blank |
 | PUT | `/users/email` | yes | `{email}` | `UserOut` | 200; 404; 409 email already registered |
 | PUT | `/users/password` | yes | `{old_password, password}` | `UserOut` | 200; 404; 401 invalid old password |
 
 - `Token`: `{access_token, token_type: "bearer"}`.
-- `UserOut`: `{id, name, email, location, position, about_me, website, x, github, created_at, updated_at}` (no password).
-- `UserInfo`: `{id, name, email, created_at}`.
+- `UserPublic`: `{id, name, location, position, about_me, website, x, github, created_at, updated_at}`.
+- `UserOut`: `UserPublic` plus `email`. Only endpoints that act on the caller return it, so emails are never public. No endpoint returns the password.
+- `UserInfo`: `{id, name, created_at}`.
 - `UserUpdate`: `{name, location, position, about_me, website, x, github}`; only fields present in the request are written, and `name`, if present, is stripped and must not be blank.
 
 ### question-service
@@ -197,6 +200,7 @@ Request and response bodies are JSON unless stated otherwise. "Auth" means a Bea
 | GET | `/questions/unanswered/count` | no | query `ids`, `search` | integer | 200; 400 if `ids` empty |
 | GET | `/questions/tagged/{tag_id}` | no | query `limit`, `skip` | `Question[]` whose `tags` contain `tag_id`, newest first | 200 |
 | GET | `/questions/tagged/{tag_id}/count` | no | | integer | 200 |
+| GET | `/questions/count_by_author_ids` | no | query `author_ids` | `{author_id: count}` for every requested ID | 200; 400 if empty |
 | GET | `/questions/author/{author_id}` | no | | `Question[]`, newest first | 200 |
 | GET | `/questions/{id}` | no | | `Question` | 200; 404 |
 | POST | `/questions/` | yes | `{title, body, tags: int[]}`: title 1 to 150 characters, body 1 to 30,000, 1 to 4 tags | `QuestionResponse` | 201; 422 outside the limits |
@@ -222,6 +226,7 @@ Request and response bodies are JSON unless stated otherwise. "Auth" means a Bea
 | GET | `/answers/stats_by_question_ids` | no | query `question_ids` | `{question_id: {answers_count, has_right_answer}}` for every requested ID | 200; 400 if empty |
 | GET | `/answers/question_ids_list` | no | | `int[]`: the `question_id` of every answer (one entry per answer) | 200 |
 | GET | `/answers/by_ids` | no | query `ids` | `Answer[]` | 200; 400 if `ids` empty |
+| GET | `/answers/count_by_author_ids` | no | query `author_ids` | `{author_id: count}` for every requested ID | 200; 400 if empty |
 | GET | `/answers/author/{author_id}` | no | | `Answer[]`, newest first | 200 |
 | GET | `/answers/{id}` | no | | `Answer` | 200; 404 |
 | POST | `/answers/` | yes | `{body, question_id}`: body 1 to 30,000 characters | `Answer` | 201; 422 outside the limits; 404 question does not exist; 503/502 question-service unavailable |

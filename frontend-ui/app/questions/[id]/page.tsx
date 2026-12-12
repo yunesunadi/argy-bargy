@@ -7,6 +7,7 @@ import { MissingDetails } from "@/components/missing-details";
 import { AcceptedAnswer } from "@/components/questions/accepted";
 import { NewAnswer } from "@/components/questions/answer-form";
 import { PostCard, type Viewer } from "@/components/questions/post-card";
+import { ScrollToLinkedAnswer } from "@/components/questions/scroll-to-linked-answer";
 import { buttonStyles } from "@/components/ui/button";
 import { ApiError } from "@/lib/api/client";
 import type { Question } from "@/lib/api/questions";
@@ -186,6 +187,7 @@ async function Answers({ question }: { question: Question }) {
           />
         ))}
       </AcceptedAnswer>
+      <ScrollToLinkedAnswer />
     </section>
   );
 }

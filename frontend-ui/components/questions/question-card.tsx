@@ -4,6 +4,7 @@ import type { AnswerStats } from "@/lib/api/answers";
 import { excerpt } from "@/lib/excerpt";
 import { formatDate, plural } from "@/lib/format";
 import type { QuestionSummary } from "@/lib/question-list";
+import { VoteCount } from "./vote-count";
 
 export function QuestionCard({
   question,
@@ -28,14 +29,7 @@ export function QuestionCard({
         </p>
         <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-sm">
           {answers && <AnswerBadge stats={answers} />}
-          {votes && (
-            <span>
-              <strong className="font-semibold">{votes.upvotes_count}</strong>{" "}
-              for,{" "}
-              <strong className="font-semibold">{votes.downvotes_count}</strong>{" "}
-              against
-            </span>
-          )}
+          {votes && <VoteCount votes={votes} />}
           {tags.map((tag) => (
             <Link
               key={tag.id}
