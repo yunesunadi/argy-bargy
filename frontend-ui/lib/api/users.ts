@@ -1,5 +1,5 @@
 import "server-only";
-import { apiGet } from "./client";
+import { apiGet, apiPut } from "./client";
 
 export type Author = { id: number; name: string };
 
@@ -13,6 +13,15 @@ export type User = Author & {
   github: string | null;
   created_at: string;
 };
+
+/** What only the user may see. */
+export type OwnUser = User & { email: string };
+
+/** A null empties the field. */
+export type ProfileDetails = Pick<
+  User,
+  "name" | "location" | "position" | "about_me" | "website" | "x" | "github"
+>;
 
 export function getAuthors(ids: number[]) {
   return apiGet<Author[]>("user-service", "/users/info_by_user_ids", {
@@ -35,4 +44,29 @@ export function getUserCount(search?: string) {
 
 export function getUser(id: number) {
   return apiGet<User>("user-service", `/users/${id}`);
+}
+
+/** The user the token belongs to. */
+export function getOwnUser(token: string) {
+  return apiGet<OwnUser>("user-service", "/users/me", {}, token);
+}
+
+export function updateDetails(details: ProfileDetails, token: string) {
+  return apiPut<OwnUser>("user-service", "/users/", details, token);
+}
+
+/** 403 means the current password is wrong, 409 that the email is taken. */
+export function updateEmail(
+  body: { email: string; password: string },
+  token: string,
+) {
+  return apiPut<OwnUser>("user-service", "/users/email", body, token);
+}
+
+/** 403 means the old password is wrong. */
+export function updatePassword(
+  body: { old_password: string; password: string },
+  token: string,
+) {
+  return apiPut<OwnUser>("user-service", "/users/password", body, token);
 }

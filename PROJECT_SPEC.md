@@ -173,17 +173,18 @@ Request and response bodies are JSON unless stated otherwise. "Auth" means a Bea
 | Method | Path | Auth | Request | Response | Status codes |
 |---|---|---|---|---|---|
 | POST | `/login` | no | form: `username` (email), `password` | `Token` | 200; 404 user does not exist; 401 invalid credentials |
-| POST | `/register` | no | `{name, email, password}` | `Token` | 201; 409 email already registered |
+| POST | `/register` | no | `{name, email, password}` | `Token` | 201; 409 email already registered; 422 if the name is blank or over 60 characters, or the password has fewer than 8 |
 | GET | `/users/` | no | query `limit`, `skip`, `search` (name) | `UserPublic[]`, newest first | 200 |
 | GET | `/users/count` | no | query `search` (name) | integer | 200 |
 | GET | `/users/me` | yes | | `UserOut` of the caller | 200 |
 | GET | `/users/info_by_user_ids` | no | query `user_ids` | `UserInfo[]` | 200 (empty list for no IDs) |
 | GET | `/users/{id}` | no | | `UserPublic` | 200; 404 |
-| PUT | `/users/` | yes | `UserUpdate` (all fields optional) | `UserOut` | 200; 404; 422 if `name` is sent blank |
-| PUT | `/users/email` | yes | `{email}` | `UserOut` | 200; 404; 409 email already registered |
-| PUT | `/users/password` | yes | `{old_password, password}` | `UserOut` | 200; 404; 401 invalid old password |
+| PUT | `/users/` | yes | `UserUpdate` (all fields optional) | `UserOut` | 200; 404; 422 if `name` is sent blank or a limit below is broken |
+| PUT | `/users/email` | yes | `{email, password}` | `UserOut` | 200; 404; 403 wrong current password; 409 email already registered |
+| PUT | `/users/password` | yes | `{old_password, password}` | `UserOut` | 200; 404; 403 wrong `old_password`; 422 if the new one has fewer than 8 characters |
 
 - `Token`: `{access_token, token_type: "bearer"}`.
+- Limits: `name`, `location`, `position`, `x` and `github` 60 characters, `about_me` 1,000, `website` 200. `website` must be an http(s) address. Surrounding spaces are removed. Older rows may be longer.
 - `UserPublic`: `{id, name, location, position, about_me, website, x, github, created_at, updated_at}`.
 - `UserOut`: `UserPublic` plus `email`. Only endpoints that act on the caller return it, so emails are never public. No endpoint returns the password.
 - `UserInfo`: `{id, name, created_at}`.

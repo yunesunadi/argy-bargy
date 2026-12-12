@@ -1,9 +1,11 @@
+import Link from "next/link";
 import { Avatar } from "@/components/ui/avatar";
+import { buttonStyles } from "@/components/ui/button";
 import type { User } from "@/lib/api/users";
 import { formatDate } from "@/lib/format";
 import { profileLinks } from "@/lib/profile-links";
 
-export function ProfileHeader({ user }: { user: User }) {
+export function ProfileHeader({ user, isOwn }: { user: User; isOwn: boolean }) {
   const about = [user.position, user.location].filter(Boolean).join(", ");
 
   return (
@@ -11,14 +13,19 @@ export function ProfileHeader({ user }: { user: User }) {
       aria-label="Profile"
       className="rounded-card rounded-bl-sm bg-surface p-5 sm:p-6"
     >
-      <div className="flex items-center gap-4">
+      <div className="flex flex-wrap items-center gap-4">
         <Avatar name={user.name} size="large" />
-        <div className="min-w-0">
+        <div className="min-w-0 flex-[1_1_200px]">
           <h1 className="text-[2rem] leading-[1.05] font-extrabold tracking-tight wrap-anywhere sm:text-[2.5rem]">
             {user.name}
           </h1>
           {about && <p className="mt-1 wrap-anywhere text-muted">{about}</p>}
         </div>
+        {isOwn && (
+          <Link href="/profile/edit" className={buttonStyles("outline")}>
+            Edit profile
+          </Link>
+        )}
       </div>
       {user.about_me?.trim() && (
         // Plain text: React escapes it, so any HTML shows as typed.

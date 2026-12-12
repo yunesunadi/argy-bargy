@@ -79,6 +79,11 @@ def update_user(user_data: schemas.UserUpdateEmail, db: Session = Depends(get_db
   if not user:
     raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,detail="User not found")
 
+  # Being logged in isn't enough: the email is what the account is logged in with.
+  # 403, because 401 tells callers that the token is no longer valid.
+  if not utils.verify(user_data.password, user.password):
+    raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Invalid password")
+
   email_taken = db.query(models.User).filter(models.User.email == user_data.email, models.User.id != user.id).first()
   if email_taken:
     raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Email is already registered")
@@ -100,7 +105,7 @@ def update_user(user_data: schemas.UserUpdatePassword, db: Session = Depends(get
     raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"User with id: {current_user.id} does not exist")
 
   if not utils.verify(user_data.old_password, user.password):
-    raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid old password")
+    raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Invalid old password")
 
   user.password = utils.hash(user_data.password)
   db.commit()

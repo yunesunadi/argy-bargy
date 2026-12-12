@@ -69,8 +69,16 @@ async function request<T>(
   return response.status === 204 ? (undefined as T) : response.json();
 }
 
-export function apiGet<T>(service: Service, path: string, params: Params = {}) {
-  return request<T>(service, path, params, {});
+/** Pass the token from getSession() when the endpoint needs a logged-in user. */
+export function apiGet<T>(
+  service: Service,
+  path: string,
+  params: Params = {},
+  token?: string,
+) {
+  const headers = new Headers();
+  if (token) headers.set("Authorization", `Bearer ${token}`);
+  return request<T>(service, path, params, { headers });
 }
 
 /**

@@ -32,7 +32,8 @@ function account(site: string, base: string, value: string): ProfileLink {
   };
 }
 
-function webUrl(value: string) {
+/** Null unless it is a normal web address. "https://" may be left out. */
+export function webUrl(value: string) {
   const text = value.trim();
   const hasScheme = /^[a-z][a-z\d+.-]*:/i.test(text);
   const url = URL.parse(hasScheme ? text : `https://${text}`);

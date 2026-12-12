@@ -5,6 +5,7 @@ import { ProfileTabs } from "@/components/users/profile-tabs";
 import { ApiError } from "@/lib/api/client";
 import type { User } from "@/lib/api/users";
 import { findUser } from "@/lib/find-user";
+import { getSession } from "@/lib/session";
 
 /**
  * The frame around every page of one profile. It stays in place while the
@@ -34,10 +35,11 @@ async function Profile(props: { id: string; children: React.ReactNode }) {
     );
   }
   if (!user) return props.children; // the page then shows "not found"
+  const session = await getSession();
 
   return (
     <>
-      <ProfileHeader user={user} />
+      <ProfileHeader user={user} isOwn={session?.userId === user.id} />
       <ProfileTabs userId={user.id} />
       {props.children}
     </>

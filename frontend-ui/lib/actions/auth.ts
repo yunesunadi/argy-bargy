@@ -1,10 +1,12 @@
 "use server"; // every export here can be called by the browser
 
 import { redirect } from "next/navigation";
+import { checkNewPassword, EMAIL_HINT, isEmail, MAX_NAME } from "@/lib/account-rules";
 import { requestLogin, requestRegister } from "@/lib/api/auth";
 import { ApiError } from "@/lib/api/client";
 import { HOME, safeReturnPath } from "@/lib/return-to";
 import { createSession, deleteSession } from "@/lib/session";
+import { tooLong } from "./change";
 
 /** What an action tells its form. Never put a password in `values`. */
 export type AuthState = {
@@ -12,10 +14,6 @@ export type AuthState = {
   errors: { name?: string; email?: string; password?: string; confirm?: string };
   values: { name?: string; email?: string };
 };
-
-const MIN_PASSWORD_LENGTH = 8;
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const EMAIL_HINT = "Enter a full email address, like name@example.com.";
 
 export async function logIn(
   _previous: AuthState,
@@ -26,7 +24,7 @@ export async function logIn(
   const values = { email };
 
   const errors: AuthState["errors"] = {};
-  if (!EMAIL.test(email)) errors.email = EMAIL_HINT;
+  if (!isEmail(email)) errors.email = EMAIL_HINT;
   if (!password) errors.password = "Enter your password.";
   if (Object.keys(errors).length > 0) return { errors, values };
 
@@ -56,14 +54,13 @@ export async function register(
   const password = text(form, "password");
   const values = { name, email };
 
-  const errors: AuthState["errors"] = {};
-  if (!name) errors.name = "Enter your name.";
-  if (!EMAIL.test(email)) errors.email = EMAIL_HINT;
-  if (password.length < MIN_PASSWORD_LENGTH) {
-    errors.password = `Use at least ${MIN_PASSWORD_LENGTH} characters.`;
-  } else if (password !== text(form, "confirm")) {
-    errors.confirm = "The passwords do not match.";
-  }
+  const errors: AuthState["errors"] = checkNewPassword(
+    password,
+    text(form, "confirm"),
+  );
+  const nameError = name ? tooLong(name, MAX_NAME) : "Enter your name.";
+  if (nameError) errors.name = nameError;
+  if (!isEmail(email)) errors.email = EMAIL_HINT;
   if (Object.keys(errors).length > 0) return { errors, values };
 
   let token: string;
