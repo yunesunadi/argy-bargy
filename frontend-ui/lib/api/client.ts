@@ -1,4 +1,5 @@
 import "server-only"; // the build fails if browser code ever imports this file
+import { cacheLife, cacheTag } from "next/cache";
 import { unstable_rethrow } from "next/navigation";
 
 const services = {
@@ -23,7 +24,7 @@ export class ApiError extends Error {
   constructor(
     readonly service: Service,
     readonly status: number | null,
-    detail: string,
+    readonly detail: string,
   ) {
     super(`${service}: ${detail}`);
     this.name = "ApiError";
@@ -79,6 +80,58 @@ export function apiGet<T>(
   const headers = new Headers();
   if (token) headers.set("Authorization", `Bearer ${token}`);
   return request<T>(service, path, params, { headers });
+}
+
+/**
+ * Groups of cached answers, and who they come from. A Server Action that changes
+ * one passes its name to changeAndRefresh(), which empties the whole group.
+ */
+const sharedData = {
+  questions: "question-service",
+  tags: "question-service",
+  users: "user-service",
+} as const;
+
+export type SharedData = keyof typeof sharedData;
+
+/**
+ * Like apiGet, but remembers the answer for every visitor. Only for data that
+ * everyone may see: there is no token on purpose.
+ */
+export async function apiGetShared<T>(
+  group: SharedData,
+  path: string,
+  params: Params = {},
+): Promise<T> {
+  const result = await load(group, path, params);
+  if ("problem" in result) {
+    throw new ApiError(sharedData[group], result.status, result.problem);
+  }
+  return result.data as T;
+}
+
+type Loaded = { data: unknown } | { status: number | null; problem: string };
+
+async function load(
+  group: SharedData,
+  path: string,
+  params: Params,
+): Promise<Loaded> {
+  "use cache"; // the arguments together are the key
+  cacheTag(group);
+  try {
+    const data = await request<unknown>(sharedData[group], path, params, {});
+    // Seconds. Our own changes empty the cache at once; this is for changes
+    // made elsewhere, such as directly through a backend.
+    cacheLife({ stale: 30, revalidate: 60, expire: 300 });
+    return { data };
+  } catch (error) {
+    if (!(error instanceof ApiError)) throw error;
+    // An error would lose its status on the way out of the cache, so it leaves
+    // as a normal value. Forget it quickly: the service may be back soon.
+    cacheLife({ stale: 0, revalidate: 1, expire: 2 });
+    return { status: error.status, problem: error.detail };
+  }
 }
 
 /**

@@ -22,7 +22,7 @@ We migrate one step at a time. A step is finished only when it works in the brow
 | Styling | Tailwind CSS 4 with design tokens in `globals.css` | Already installed; one place to change the theme |
 | Editor | Tiptap 3 with `@tiptap/markdown` | Made for React; friendly editing, with Markdown saved |
 | Showing posts | `react-markdown` | Closes the stored XSS hole |
-| Caching | None until the last step | Simpler to learn once every page that changes data exists |
+| Caching | Only questions, tags and public user data, for about a minute | They are the same for everyone, read on most pages and change rarely |
 
 Tiptap replaces the earlier EasyMDE suggestion, which was for the Jinja2 pages.
 
@@ -180,13 +180,21 @@ Split in two: 10a is everything except editing, 10b is editing your own profile.
 - Changing the password doesn't log out other devices: the services check tokens without asking user-service.
 
 ### 11. Switch over
-- [ ] Go through every page and endpoint in `PROJECT_SPEC.md` and confirm it is covered
-- [ ] Browser tests for the main journeys: register, ask, answer, vote, accept
-- [ ] Add caching where it helps
-- [ ] Dockerfile, Compose, CI, README and spec
-- [ ] Decide whether to keep or delete the old `frontend` folder
+Split in four, one at a time:
+
+- [x] 11a: Go through every page and endpoint in `PROJECT_SPEC.md` and confirm it is covered
+- [x] 11b: Add caching where it helps
+- [ ] 11c: Dockerfile, Compose, CI, README and spec
+- [ ] 11d: Decide whether to keep or delete the old `frontend` folder
 
 **Learn:** Cache Components, `use cache`, tags and `updateTag`.
+
+- Old addresses such as `/questions/detail/15` and `/users/profile` don't work any more, and there are no redirects. Everything uses the new ones.
+- Left out on purpose: `per_page` in the address, deleting a comment from the profile (do it on the question page), and `GET /logout`, which any link or prefetch could trigger. Logging out is a button.
+- No frontend uses `PUT /comments/{id}`. Only the old one uses `/questions/unanswered` and its count, so they can go together with it in 11d.
+- `apiGetShared()` in `lib/api/client.ts` caches an answer for every visitor, in one of three groups: `questions`, `tags`, `users`. An action that changes one names it in `changeAndRefresh()`, which empties the group, so the change shows at once.
+- Not cached: anything that depends on the login, and answers, comments, votes and bookmarks, which change often.
+- A change made outside this app, such as directly through a backend, can take a minute or more to show. The cache is in memory, so with several copies of the frontend each would have its own.
 
 ## Not included
 

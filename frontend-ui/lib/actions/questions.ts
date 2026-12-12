@@ -61,14 +61,17 @@ export async function saveQuestion(
   const { done, message, loggedOut } = await changeAndRefresh(async ({ token }) => {
     if (id === undefined) id = await createQuestion(input, token);
     else await updateQuestion(id, input, token);
-  });
+  }, "questions");
   if (done) return { savedTo: `/questions/${id}`, errors: {} };
   return { loggedOut, message, errors: {}, title };
 }
 
 export async function deleteQuestion(questionId: number): Promise<ChangeState> {
   checkId(questionId);
-  const state = await changeAndRefresh(({ token }) => removeQuestion(questionId, token));
+  const state = await changeAndRefresh(
+    ({ token }) => removeQuestion(questionId, token),
+    "questions",
+  );
   if (state.done) redirect(HOME); // this question's page no longer exists
   return state;
 }

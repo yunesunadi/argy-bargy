@@ -1,5 +1,5 @@
 import "server-only";
-import { apiGet, apiPost, apiPut } from "./client";
+import { apiGetShared, apiPost, apiPut } from "./client";
 
 export type Tag = { id: number; name: string; description: string };
 
@@ -12,15 +12,15 @@ export function getTags(params: {
   limit?: number;
   skip?: number;
 }) {
-  return apiGet<TagWithOwner[]>("question-service", "/tags/", params);
+  return apiGetShared<TagWithOwner[]>("tags", "/tags/", params);
 }
 
 export function getTagCount(search?: string) {
-  return apiGet<number>("question-service", "/tags/count", { search });
+  return apiGetShared<number>("tags", "/tags/count", { search });
 }
 
 export function getTag(id: number) {
-  return apiGet<TagWithOwner>("question-service", `/tags/${id}`);
+  return apiGetShared<TagWithOwner>("tags", `/tags/${id}`);
 }
 
 /** The service refuses with a 409 when the name is taken. */
@@ -32,6 +32,6 @@ export function createTag(
 }
 
 /** A tag's name can't change. A 403 means the token isn't its creator's. */
-export function updateTag(id: number, description: string, token: string) {
+export function updateTagDescription(id: number, description: string, token: string) {
   return apiPut<unknown>("question-service", `/tags/${id}`, { description }, token);
 }

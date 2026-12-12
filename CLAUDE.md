@@ -57,7 +57,8 @@ The local `.env` files expect PostgreSQL on `localhost:5432`. If it isn't runnin
 
 - Call backends only on the server, through `lib/api/client.ts`. Never expose the JWT or backend URLs to browser code.
 - Use Server Components by default. Add `"use client"` only for interaction or browser hooks, on the smallest component possible.
-- `cacheComponents` is on: wrap anything that fetches or reads cookies or `searchParams` in `<Suspense>`. No caching until step 11.
+- `cacheComponents` is on: wrap anything that fetches or reads cookies or `searchParams` in `<Suspense>`.
+- Cache only through `apiGetShared()`, and only data that everyone may see, never anything fetched with a token. An action that changes cached data passes its group (`questions`, `tags`, `users`) to `changeAndRefresh()`.
 - Change data with Server Actions, and check the login inside each one.
 - When catching errors around a fetch, call `unstable_rethrow(error)` first, as `client.ts` does.
 - If a supporting service fails, show the page with a message (`ApiError`) instead of crashing.

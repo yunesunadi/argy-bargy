@@ -1,5 +1,5 @@
 import "server-only";
-import { apiDelete, apiGet, apiPost, apiPut } from "./client";
+import { apiDelete, apiGetShared, apiPost, apiPut } from "./client";
 import type { Tag } from "./tags";
 
 export type Question = {
@@ -18,11 +18,11 @@ export function getQuestions(params: {
   limit?: number;
   skip?: number;
 }) {
-  return apiGet<Question[]>("question-service", "/questions/", params);
+  return apiGetShared<Question[]>("questions", "/questions/", params);
 }
 
 export function getQuestionCount(search?: string) {
-  return apiGet<number>("question-service", "/questions/count", { search });
+  return apiGetShared<number>("questions", "/questions/count", { search });
 }
 
 /** The questions with one tag, newest first. */
@@ -30,38 +30,34 @@ export function getTaggedQuestions(
   tagId: number,
   params: { limit: number; skip: number },
 ) {
-  return apiGet<Question[]>(
-    "question-service",
-    `/questions/tagged/${tagId}`,
-    params,
-  );
+  return apiGetShared<Question[]>("questions", `/questions/tagged/${tagId}`, params);
 }
 
 export function getTaggedCount(tagId: number) {
-  return apiGet<number>("question-service", `/questions/tagged/${tagId}/count`);
+  return apiGetShared<number>("questions", `/questions/tagged/${tagId}/count`);
 }
 
 /** In no particular order. Deleted questions are left out. */
 export function getQuestionsByIds(ids: number[]) {
-  return apiGet<Question[]>("question-service", "/questions/by_ids", { ids });
+  return apiGetShared<Question[]>("questions", "/questions/by_ids", { ids });
 }
 
 /** Newest first. */
 export function getQuestionsByAuthor(authorId: number) {
-  return apiGet<Question[]>("question-service", `/questions/author/${authorId}`);
+  return apiGetShared<Question[]>("questions", `/questions/author/${authorId}`);
 }
 
 /** How many questions each of these users asked. */
 export function getQuestionCounts(authorIds: number[]) {
-  return apiGet<Record<number, number>>(
-    "question-service",
+  return apiGetShared<Record<number, number>>(
+    "questions",
     "/questions/count_by_author_ids",
     { author_ids: authorIds },
   );
 }
 
 export function getQuestion(id: number) {
-  return apiGet<Question>("question-service", `/questions/${id}`);
+  return apiGetShared<Question>("questions", `/questions/${id}`);
 }
 
 /** What the author fills in. `tags` are tag IDs. */

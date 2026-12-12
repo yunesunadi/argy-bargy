@@ -9,7 +9,7 @@ import {
   MAX_SHORT_TEXT,
   MAX_WEBSITE,
 } from "@/lib/account-rules";
-import { ApiError } from "@/lib/api/client";
+import { ApiError, type SharedData } from "@/lib/api/client";
 import { updateDetails, updateEmail, updatePassword } from "@/lib/api/users";
 import { webUrl } from "@/lib/profile-links";
 import { getSession, type Session } from "@/lib/session";
@@ -70,6 +70,8 @@ export async function saveDetails(form: FormData): Promise<ProfileState> {
       },
       token,
     ),
+    {},
+    "users",
   );
   return state.done ? { ...state, values: { website: href } } : state;
 }
@@ -110,11 +112,13 @@ export async function savePassword(form: FormData): Promise<ProfileState> {
 
 /**
  * Saves, then makes the page again, so a new name also shows in the header.
+ * `changed` is the cached data to empty. The email isn't in it.
  * `mistakes` says which replies of user-service belong under a field.
  */
 async function save(
   change: (session: Session) => Promise<unknown>,
   mistakes: Partial<Record<number, ProfileState["errors"]>> = {},
+  changed?: SharedData,
 ): Promise<ProfileState> {
   let errors: ProfileState["errors"] | undefined;
   const state = await changeAndRefresh(async (session) => {
@@ -126,7 +130,7 @@ async function save(
       }
       throw error;
     }
-  });
+  }, changed);
   return errors ? { errors } : { ...state, errors: {} };
 }
 

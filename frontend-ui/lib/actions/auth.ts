@@ -1,5 +1,6 @@
 "use server"; // every export here can be called by the browser
 
+import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { checkNewPassword, EMAIL_HINT, isEmail, MAX_NAME } from "@/lib/account-rules";
 import { requestLogin, requestRegister } from "@/lib/api/auth";
@@ -75,6 +76,7 @@ export async function register(
     return serviceDown(error, values);
   }
 
+  updateTag("users"); // the user list has someone new
   await createSession(token);
   redirect(safeReturnPath(form.get("next")));
 }

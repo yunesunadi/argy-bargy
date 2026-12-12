@@ -1,5 +1,5 @@
 import "server-only";
-import { apiGet, apiPut } from "./client";
+import { apiGet, apiGetShared, apiPut } from "./client";
 
 export type Author = { id: number; name: string };
 
@@ -24,7 +24,7 @@ export type ProfileDetails = Pick<
 >;
 
 export function getAuthors(ids: number[]) {
-  return apiGet<Author[]>("user-service", "/users/info_by_user_ids", {
+  return apiGetShared<Author[]>("users", "/users/info_by_user_ids", {
     user_ids: ids,
   });
 }
@@ -35,15 +35,15 @@ export function getUsers(params: {
   limit?: number;
   skip?: number;
 }) {
-  return apiGet<User[]>("user-service", "/users/", params);
+  return apiGetShared<User[]>("users", "/users/", params);
 }
 
 export function getUserCount(search?: string) {
-  return apiGet<number>("user-service", "/users/count", { search });
+  return apiGetShared<number>("users", "/users/count", { search });
 }
 
 export function getUser(id: number) {
-  return apiGet<User>("user-service", `/users/${id}`);
+  return apiGetShared<User>("users", `/users/${id}`);
 }
 
 /** The user the token belongs to. */

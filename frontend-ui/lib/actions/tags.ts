@@ -2,7 +2,7 @@
 
 import { ApiError } from "@/lib/api/client";
 import { optional } from "@/lib/api/optional";
-import { createTag, getTags, updateTag } from "@/lib/api/tags";
+import { createTag, getTags, updateTagDescription } from "@/lib/api/tags";
 import { MAX_TAG_DESCRIPTION, MAX_TAG_NAME } from "@/lib/post-limits";
 import { getSession } from "@/lib/session";
 import { changeAndRefresh, checkId, readText, tooLong } from "./change";
@@ -43,7 +43,7 @@ export async function saveTag(
   let id = tagId;
   let taken = false;
   const { done, message, loggedOut } = await changeAndRefresh(async ({ token }) => {
-    if (id !== undefined) return updateTag(id, description, token);
+    if (id !== undefined) return updateTagDescription(id, description, token);
     try {
       id = (await createTag({ name, description }, token)).id;
     } catch (error) {
@@ -51,7 +51,7 @@ export async function saveTag(
       taken = error instanceof ApiError && error.status === 409;
       throw error;
     }
-  });
+  }, "tags");
   if (done) return { savedTo: `/tags/${id}`, errors: {} };
   if (taken) {
     return {

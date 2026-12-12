@@ -1,6 +1,6 @@
 import "server-only";
-import { refresh } from "next/cache";
-import { ApiError } from "@/lib/api/client";
+import { refresh, updateTag } from "next/cache";
+import { ApiError, type SharedData } from "@/lib/api/client";
 import { getSession, type Session } from "@/lib/session";
 
 /** What an action tells the form or button that called it. */
@@ -36,13 +36,18 @@ export async function changeAsUser(
 
 /**
  * Like changeAsUser, but the server also makes the current page again. The new
- * version travels back in the same response as this result.
+ * version travels back in the same response as this result. `changed` names the
+ * cached data that is now out of date, if any.
  */
 export async function changeAndRefresh(
   change: (session: Session) => Promise<unknown>,
+  changed?: SharedData,
 ): Promise<ChangeState> {
   const state = await changeAsUser(change);
-  if (state.done) refresh();
+  if (state.done) {
+    if (changed) updateTag(changed);
+    refresh();
+  }
   return state;
 }
 
