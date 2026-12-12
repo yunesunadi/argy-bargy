@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  output: "standalone", // a small folder that runs on its own, for the Dockerfile
   experimental: {
     agentFeedback: true,
   },

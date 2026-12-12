@@ -39,13 +39,16 @@ services:
       - ./interaction-service/.env.dev
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
     restart: unless-stopped
-  frontend:
-    build: ./frontend
+  frontend-ui:
+    build:
+      context: ./frontend-ui
+      target: dev
     ports:
-      - "8080:8000"
+      - "3000:3000"
     volumes:
-      - ./frontend:/app
+      - ./frontend-ui:/app
+      - /app/node_modules
+      - /app/.next
     env_file:
-      - ./frontend/.env.dev
-    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+      - ./frontend-ui/.env.dev
     restart: unless-stopped

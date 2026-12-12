@@ -1,0 +1,9 @@
+# Never copied into the image. Env files hold settings that belong to one
+# machine, so the container gets its settings when it starts.
+.env*
+node_modules
+.next
+*.tsbuildinfo
+Dockerfile
+.dockerignore
+*.md

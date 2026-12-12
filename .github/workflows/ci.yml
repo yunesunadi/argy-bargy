@@ -54,7 +54,7 @@ jobs:
         run: |
           docker build -t interaction-service ./interaction-service
 
-  validate-frontend:
+  validate-frontend-ui:
     runs-on: ubuntu-latest
 
     steps:
@@ -63,4 +63,4 @@ jobs:
 
       - name: Build Frontend
         run: |
-          docker build -t frontend ./frontend
+          docker build -t frontend-ui ./frontend-ui

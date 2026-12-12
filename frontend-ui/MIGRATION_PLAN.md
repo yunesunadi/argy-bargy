@@ -184,7 +184,7 @@ Split in four, one at a time:
 
 - [x] 11a: Go through every page and endpoint in `PROJECT_SPEC.md` and confirm it is covered
 - [x] 11b: Add caching where it helps
-- [ ] 11c: Dockerfile, Compose, CI, README and spec
+- [x] 11c: Dockerfile, Compose, CI, README and spec
 - [ ] 11d: Decide whether to keep or delete the old `frontend` folder
 
 **Learn:** Cache Components, `use cache`, tags and `updateTag`.
@@ -195,6 +195,8 @@ Split in four, one at a time:
 - `apiGetShared()` in `lib/api/client.ts` caches an answer for every visitor, in one of three groups: `questions`, `tags`, `users`. An action that changes one names it in `changeAndRefresh()`, which empties the group, so the change shows at once.
 - Not cached: anything that depends on the login, and answers, comments, votes and bookmarks, which change often.
 - A change made outside this app, such as directly through a backend, can take a minute or more to show. The cache is in memory, so with several copies of the frontend each would have its own.
+- The frontend image has two targets: `dev` for Compose and the default for real use, which holds only Next.js's `standalone` output. `npm start` warns about that setting; use the image instead.
+- Compose and CI no longer run or build the old `frontend`. Compose needs `frontend-ui/.env.dev`.
 
 ## Not included
 

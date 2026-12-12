@@ -1,6 +1,6 @@
 # Argy-Bargy
 
-A StackOverflow-style Q&A platform: four FastAPI backends and a Next.js frontend. The frontend is being migrated from `frontend/` to `frontend-ui/`.
+A StackOverflow-style Q&A platform: four FastAPI backends and a Next.js frontend. The frontend was migrated from `frontend/` to `frontend-ui/`; the last step is deciding what happens to the old folder.
 
 ## Where things are
 
@@ -18,7 +18,7 @@ Read before working:
 - `PROJECT_SPEC.md`: data models, every endpoint, auth, page behavior. Look here before guessing an API's shape.
 - `frontend-ui/MIGRATION_PLAN.md`: migration steps, progress, decisions and design tokens.
 - `frontend-ui/AGENTS.md`: rules for this Next.js version.
-- `README.md`: setup and environment variables. Its frontend and `dev.sh` sections still describe the old frontend until step 11.
+- `README.md`: setup and environment variables.
 
 ## How we work
 

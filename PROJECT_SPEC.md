@@ -1,12 +1,12 @@
 # PROJECT_SPEC.md
 
-This file describes how Argy-Bargy currently works. It records implemented behavior only, verified against the code (commit `d5a49bf` plus the uncommitted working tree as of 2026-11-29). It is not a roadmap.
+This file describes how Argy-Bargy currently works. It records implemented behavior only, verified against the code (frontend, configuration and deployment as of 2026-12-12; backends as of 2026-11-29 plus later changes). It is not a roadmap.
 
 ## Overview
 
 Argy-Bargy is a StackOverflow-style Q&A platform. Users register, log in, ask questions with tags, answer them, accept one answer per question, comment on questions and answers, vote on questions and answers, and bookmark questions.
 
-The system is five independent FastAPI apps, each in its own top-level directory with its own `requirements.txt`, `Dockerfile` and env files:
+The system is four independent FastAPI backends and a Next.js frontend, each in its own top-level directory with its own packages, `Dockerfile` and env files:
 
 | Service | Dev port | Owns | Database |
 |---|---|---|---|
@@ -14,7 +14,9 @@ The system is five independent FastAPI apps, each in its own top-level directory
 | `user-service` | 8001 | `users`, JWT issuing | own PostgreSQL |
 | `answer-service` | 8002 | `answers`, `right_answers` (accepted answers) | own PostgreSQL |
 | `interaction-service` | 8003 | `comments`, `votes`, `bookmarks` | own PostgreSQL |
-| `frontend` | 8080 | nothing; server-rendered Jinja2 UI | none |
+| `frontend-ui` | 3000 | nothing; Next.js web UI | none |
+
+The old Jinja2 frontend in `frontend/` is kept only for reference. Nothing runs or builds it.
 
 Every backend exposes `GET /` returning `{"message": "<Name> service is running..."}`, serves Swagger UI at `/docs`, and enables CORS for all origins, methods and headers with credentials allowed.
 
@@ -113,7 +115,7 @@ The migrations create `entity` and `type` as string columns; the ORM maps them t
 
 **Auth is an RS256 JWT issued only by user-service.** `POST /login` and `POST /register` return `{"access_token": ..., "token_type": "bearer"}`. The token payload is `{"user_id": <int>, "exp": <now + ACCESS_TOKEN_EXPIRE_MINUTES>, "iss": "argy-bargy-user-service"}`, signed with `JWT_PRIVATE_KEY`. user-service derives its public key from the private key.
 
-**Every other service verifies locally.** The three other backends and the frontend hold only `JWT_PUBLIC_KEY` and cannot mint tokens. `ALGORITHM = "RS256"` and `TOKEN_ISSUER = "argy-bargy-user-service"` are constants in each `oauth2.py`, not settings. Keys are PEM strings in env; a literal `\n` is converted to a newline.
+**Every other service verifies locally.** The three other backends and the frontend hold only `JWT_PUBLIC_KEY` and cannot mint tokens. `ALGORITHM = "RS256"` and `TOKEN_ISSUER = "argy-bargy-user-service"` are constants in each `oauth2.py` (and in `frontend-ui/lib/session.ts`), not settings. Keys are PEM strings in env; a literal `\n` is converted to a newline.
 
 **Backends trust the token as proof of identity.** `get_current_user_id` in question-, answer- and interaction-service decodes the Bearer token (signature, expiry, issuer) and returns `user_id` as an int with no database or user-service lookup. Only user-service's `get_current_user` loads the `User` row, and returns 401 if it no longer exists. A missing, invalid, expired or wrong-issuer token gets `401` with `WWW-Authenticate: Bearer`.
 
@@ -275,94 +277,60 @@ Request and response bodies are JSON unless stated otherwise. "Auth" means a Bea
 
 ## Frontend
 
-**The frontend is the aggregator.** It has no database. Each page fans out to several backends and stitches the results together, using the batch endpoints above (e.g. a question page combines question-service data with answer stats, vote and bookmark stats, comments and user info).
+**The frontend is the aggregator.** It has no database. Each page asks several backends and combines the results, using the batch endpoints above (e.g. a question page combines question-service data with answers, votes, bookmarks, comments and author names). Only the Next.js server calls the backends; browser code never sees their addresses or the JWT.
 
-**HTTP client.** `frontend/app/clients/*_client.py` wrap the backend endpoints. All calls share one pooled `httpx.Client` (`clients/http.py::http_client`: 5 s timeout, 100 max connections, 20 keep-alive), closed in `main.py`'s lifespan. `fetch_parallel(calls, errors)` runs independent calls concurrently on a 32-worker thread pool, omits failed results and records at most one error per service. `render_question_detail` uses it in three stages: question-level data, then per-answer data, then one batched user lookup. Other pages call backends sequentially. The frontend does not call `PUT /comments/{id}` or `GET /comments/{id}`; the UI has no comment editing.
+**HTTP client.** `lib/api/client.ts` makes every request, with a 5 s timeout. The other `lib/api/` modules wrap the endpoints. A failed request throws an `ApiError` with the HTTP status, or `null` when the service can't be reached. The frontend does not call `PUT /comments/{id}` or `GET /comments/{id}` (there is no comment editing), nor `/questions/unanswered` and its count.
 
-**Session.** Login and registration store the JWT in an `httponly` `access_token` cookie (no explicit expiry). `oauth2.optional_access_token` reads the cookie, falling back to an `Authorization: Bearer` header, and the frontend forwards the token as `Authorization: Bearer` to backends. `is_authenticated_request` only verifies the JWT locally. `get_current_user` also fetches `GET /users/{id}` from user-service and returns `None` when there is no token, the token is invalid, or user-service fails; routes that need the user show the login page with an error toast in that case (`render_user_unavailable`). Logout deletes the cookie.
+**Caching.** `apiGetShared()` caches an answer for every visitor, in one of three groups: `questions`, `tags` and `users` (public data only). An answer is refreshed after 60 s and dropped after 300 s; a failure is forgotten after about 2 s. A Server Action that changes one of these empties its group, so the change shows at once. Changes made outside the frontend can take a minute or more to show. Everything else, including anything fetched with a token, is asked for on every request. The cache is in memory, one per running frontend.
 
-**Rendering conventions.**
-- Pages are plain form POSTs answered with `RedirectResponse(..., status_code=303)`. Question, answer, comment and profile POSTs also use a 303 redirect to `/login` when there is no token; `POST /tags/add` and `POST /tags/update/{id}` return `RedirectResponse(url="/login", status_code=401)` instead.
-- The comment-delete POSTs (`/questions/detail/{id}/comments/delete/...`, `/answers/detail/{id}/comments/delete/...`, `/users/profile/*-comments/detail/...`) redirect with 303 on success but return JSON `401`/`500` on failure, like the JSON endpoints below.
-- Feedback goes through a `toast` dict (`{"type": ..., "message": ...}`) in the template context. Types used are `success`, `warning`, `error` and `info`.
-- Partial backend failures are collected and shown as a `warning` toast ("Partial data: ...") with default values (`{}`, `[]`, `Unknown` author) instead of failing the page. A failure of the page's main object shows an `error` toast, re-rendering the page with full context (`render_question_detail(..., toast=...)`, `render_profile_question_detail`, `render_profile_answer_detail`) or falling back to a list page (`render_questions_index_error`, `render_user_lookup_error`).
-- Pages that need login render `auth/login.html` with an error toast when the request has no valid token.
-- Jinja globals (`app/core/templates.py`): `user_authenticated`, `current_user`, `format_date`, `format_date_short`. The date helpers treat naive timestamps as UTC and convert to `DISPLAY_TIMEZONE`. Shared partials: `_pagination.html`, `_top_tabs.html`, `_content_tabs.html`.
-- Pagination is either server-side (backend `limit`/`skip`/`search` plus a `/count` endpoint) or client-side over a full list with `utils.paginate_list`. List pages accept `page` (default 1) and `per_page` (default 5, max 50).
+**Session.** Login and registration store the JWT in an `access_token` cookie: `httpOnly`, `SameSite=Lax`, `Secure` in production, expiring with the token. `lib/session.ts` checks the signature, expiry and issuer locally with `jose`. Logging out is a button that deletes the cookie. After login the visitor returns to the page in `?next=`, which must be a page of this site.
+
+**Conventions.**
+- Pages are Server Components. Parts that read from a backend or the cookie are inside `<Suspense>`, so they appear as soon as they are ready.
+- Changes go through Server Actions in `lib/actions/`. Each checks the login and its input; the backend checks ownership again.
+- If the main data of a page can't be loaded, the page says so. If only a detail is missing (votes, author names, ...), the rest is shown with a note.
+- A page that needs a login redirects to `/login?next=...&required=1`. Editing someone else's question or tag shows a message instead of the form.
+- Question and answer bodies are Markdown, shown only through `components/post-body.tsx`, which allows a fixed set of elements and no raw HTML or images. Comments and "about me" are plain text.
+- Lists take `page` (from 1) and, where noted, `search` from the address. Question, answer and comment lists show 5 per page; tags and users show 12.
 
 ### Pages
 
-| Method | Path | Login | Behavior |
-|---|---|---|---|
-| GET | `/` | no | 307 redirect to `/questions` |
-| GET | `/questions` | no | Question list with `search`; server-side pagination via `/questions/` + `/questions/count`; adds answer stats, vote stats and author info |
-| GET | `/questions/unanswered` | no | Candidate IDs = all question IDs minus `/answers/question_ids_list`; then server-side pagination via `/questions/unanswered` + `/unanswered/count` |
-| GET | `/questions/detail/{id}` | no | Question with tags, votes, bookmarks, comments, answers with votes, comments and accepted state, author info; the current user's own votes and bookmark when logged in |
-| GET | `/questions/add` | yes | Ask form with a tag picker |
-| POST | `/questions/add` | yes | Form `title`, `body`, `tags_json`; requires title, body and 1 to 4 tags; 303 to `/questions` |
-| POST | `/questions/update/{id}` | yes | Same validation; 303 to the question |
-| POST | `/questions/delete/{id}` | yes | 303 to `/questions` |
-| POST | `/questions/detail/{id}/comments/add` | yes | Form `body`; 303 to the question |
-| POST | `/questions/detail/{id}/comments/delete/{comment_id}` | yes | 303 to the question |
-| POST | `/questions/detail/{id}/answers/add` | yes | Form `body`; 303 to the question |
-| POST | `/questions/detail/{id}/answers/update/{answer_id}` | yes | Form `body`; 303 to the question |
-| POST | `/questions/detail/{id}/answers/delete/{answer_id}` | yes | 303 to the question |
-| POST | `/answers/detail/{id}/comments/add` | yes | Form `body`; 303 to the answer's question |
-| POST | `/answers/detail/{id}/comments/delete/{comment_id}` | yes | 303 to the answer's question |
-| GET | `/tags` | no | Tags from `/tags/` (`limit` = `per_page`); name filter is client-side |
-| GET | `/tags/detail/{id}` | no | Tag plus its questions (`/questions/tagged/{id}`) with stats and authors; edit link for the creator |
-| GET | `/tags/add` | yes | Create form |
-| POST | `/tags/add` | yes | Form `name`, `description` (both required); 303 to `/tags` |
-| GET | `/tags/edit/{id}` | yes | Edit form, creator only |
-| POST | `/tags/update/{id}` | yes | Form `description`; renders the tag detail page with a success toast |
-| GET | `/users` | no | Users from `/users/` (`limit` = `per_page`) with per-user question and answer counts; filter is client-side |
-| GET / POST | `/register` | no | Form `name`, `email`, `password`, `password_confirmation`; all required, email format, password at least 8 characters and matching; sets the cookie and 303 to `/questions`; 409 shown as "Email is already registered" |
-| GET / POST | `/login` | no | Form `email`, `password`; sent to user-service as `username`/`password`; sets the cookie and 303 to `/questions`; 401/404 shown as "Invalid credentials" |
-| GET | `/logout` | no | Deletes the cookie; 303 to `/` |
-| GET | `/users/profile` | yes | Own profile summary: questions, answers, vote stats, accepted state |
-| GET | `/users/view/{user_id}` | no | Another user's profile summary |
-| GET | `/users/profile/edit` | yes | Edit profile, email and password forms |
-| POST | `/users/profile/update` | yes | Form `name` (required), `location`, `position`, `about_me`, `website`, `x`, `github`; 303 to `/users/profile/edit` |
-| POST | `/users/profile/update/email` | yes | Form `email` (required); 303 to `/users/profile/edit` |
-| POST | `/users/profile/update/password` | yes | Form `old_password`, `password` (at least 8), `confirm_password` (must match); 303 to `/users/profile/edit` |
-| GET / POST | `/users/profile/questions/detail/{id}` | yes | Edit own question (author only); POST validates like `/questions/add`, 303 to `/users/profile/questions` |
-| GET / POST | `/users/profile/answers/detail/{answer_id}` | yes | Edit own answer (author only); POST form `body`, 303 to `/users/profile/answers` |
-| POST | `/users/profile/question-comments/detail/{comment_id}` | yes | Delete own question comment; 303 to the tab |
-| POST | `/users/profile/answer-comments/detail/{comment_id}` | yes | Delete own answer comment; 303 to the tab |
+| Path | Login | Behavior |
+|---|---|---|
+| `/` | no | Redirects to `/questions` |
+| `/questions` | no | Question list with `search`; answer and vote stats and author names |
+| `/questions/unanswered` | no | Questions that have no answers, with `search`; all matching questions minus `/answers/question_ids_list` |
+| `/questions/{id}` | no | Question with tags, votes, bookmarks and comments; answers with votes, comments and accepted state, the accepted one first and then by score; the visitor's own votes and bookmark when logged in. Commenting, answering, voting, bookmarking, accepting, and editing or deleting answers happen here |
+| `/questions/ask` | yes | Form with title, body and 1 to 4 tags; then opens the new question |
+| `/questions/{id}/edit` | yes | Same form, author only |
+| `/tags` | no | Tag list with `search` |
+| `/tags/{id}` | no | Tag and its questions; edit link for the creator |
+| `/tags/new` | yes | Form with name and description; a taken name is reported with a link to that tag |
+| `/tags/{id}/edit` | yes | Description only, creator only |
+| `/users` | no | User list with `search`; question and answer counts |
+| `/users/{id}` | no | Profile with the user's latest questions and answers; edit link on your own |
+| `/users/{id}/{tab}` | no | One activity tab, see below |
+| `/profile/edit` | yes | Three forms: details, email (needs the current password) and password |
+| `/register` | no | Form with name, email and password (at least 8 characters, typed twice); logs the user in |
+| `/login` | no | Form with email and password; doesn't say which one is wrong |
 
-**Profile activity tabs.** Each tab exists as `/users/profile/<tab>` (own, login required) and `/users/view/{user_id}/<tab>` (public). Lists are fetched whole and paginated client-side with `paginate_list`:
+**Profile activity tabs** (public). Most lists are loaded whole and cut into pages by the frontend:
 
 | Tab | Content |
 |---|---|
 | `questions` | Questions the user asked |
 | `answers` | Answers the user wrote, with question title and accepted state |
-| `question-comments` | Questions the user commented on, with the comment |
-| `answer-comments` | Answers the user commented on, with the comment |
+| `question-comments`, `answer-comments` | The user's comments on questions or answers, with the question title |
 | `question-upvotes`, `question-downvotes` | Questions the user voted on, by vote type |
 | `answer-upvotes`, `answer-downvotes` | Answers the user voted on, by vote type |
 | `bookmarks` | Questions the user bookmarked |
-| `right-answers` | Accepted answers whose `right_answers.user_id` is the user, i.e. answers the user accepted on their own questions |
+| `right-answers` | Answers the user accepted on their own questions |
 
-### JSON endpoints (AJAX)
-
-`static/js/activity.js` (and an inline script in `users/user-bookmarks.html`) call these with `fetch` and update the page in place. They return `401 {"message": "Unauthorized"}` without a token and `500 {"message": ...}` when the backend call fails.
-
-| Method | Path | Response |
-|---|---|---|
-| POST | `/questions/detail/{id}/upvotes/add`, `/downvotes/add` | `{score, user_upvote_id, user_downvote_id}` |
-| POST | `/questions/detail/{id}/upvotes/delete/{vote_id}`, `/downvotes/delete/{vote_id}` | same |
-| POST | `/answers/detail/{answer_id}/upvotes/add`, `/downvotes/add` | same |
-| POST | `/answers/detail/{answer_id}/upvotes/delete/{vote_id}`, `/downvotes/delete/{vote_id}` | same |
-| POST | `/questions/detail/{id}/bookmarks/add` | `{is_bookmarked, bookmark_id, bookmark_count}` |
-| POST | `/questions/detail/{id}/bookmarks/delete/{bookmark_id}` | same |
-| POST | `/answers/detail/{answer_id}/right-answers/add` | `{is_accepted, right_answer_id}` |
-| POST | `/answers/detail/{answer_id}/right-answers/delete/{right_answer_id}` | same |
-
-The vote buttons allow one vote per user: clicking the opposite vote while one exists shows an alert instead of calling the server, and clicking the active vote removes it. Accepting an answer clears the accepted mark on the page's other answers.
+**JSON endpoint.** `GET /api/tags?search=` returns up to 20 matching tags (`id`, `name`, `description`) for the tag picker, best matches first; `502 {"error": ...}` when question-service fails.
 
 ## Configuration
 
-All services use pydantic-settings, so each setting is read from the environment variable of the same name in upper case, or from the env file. Backend `config.py` files read `.env` relative to the working directory; the frontend reads `frontend/.env` resolved from its own path and ignores unknown keys. Docker Compose supplies `.env.dev` per service. Env files are not committed.
+The backends use pydantic-settings, so each setting is read from the environment variable of the same name in upper case, or from `.env` relative to the working directory. The frontend reads environment variables on its server, and Next.js also loads `frontend-ui/.env.local`. Docker Compose supplies `.env.dev` per service. Env files are not committed, except `frontend-ui/.env.example`.
 
 | Setting | Services | Default |
 |---|---|---|
@@ -370,23 +338,23 @@ All services use pydantic-settings, so each setting is read from the environment
 | `DATABASE_SSLMODE` | all four backends | `require` |
 | `JWT_PRIVATE_KEY` | user-service | required |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | user-service | required |
-| `JWT_PUBLIC_KEY` | question-, answer-, interaction-service, frontend | required |
-| `USER_SERVICE_BASE_URL` | question-, answer-, interaction-service, frontend | `http://127.0.0.1:8001` |
-| `QUESTION_SERVICE_BASE_URL` | answer-, interaction-service, frontend | `http://127.0.0.1:8000` |
-| `ANSWER_SERVICE_BASE_URL` | question-, interaction-service, frontend | `http://127.0.0.1:8002` |
-| `INTERACTION_SERVICE_BASE_URL` | question-, answer-service, frontend | `http://127.0.0.1:8003` |
-| `DISPLAY_TIMEZONE` | frontend | `Asia/Bangkok` |
+| `JWT_PUBLIC_KEY` | question-, answer-, interaction-service, frontend-ui | required |
+| `USER_SERVICE_BASE_URL` | question-, answer-, interaction-service, frontend-ui | `http://127.0.0.1:8001` |
+| `QUESTION_SERVICE_BASE_URL` | answer-, interaction-service, frontend-ui | `http://127.0.0.1:8000` |
+| `ANSWER_SERVICE_BASE_URL` | question-, interaction-service, frontend-ui | `http://127.0.0.1:8002` |
+| `INTERACTION_SERVICE_BASE_URL` | question-, answer-service, frontend-ui | `http://127.0.0.1:8003` |
+| `DISPLAY_TIMEZONE` | frontend-ui | `Asia/Bangkok` |
 
 The app database URL is `postgresql://...?sslmode={DATABASE_SSLMODE}`, with `&channel_binding=require` added when the mode is `require`. Each `alembic/env.py` builds a `postgresql+psycopg2://` URL from the same settings (without the SSL parameters) and uses `app.models.Base.metadata` for autogenerate.
 
 ## Deployment and CI
 
-**Containers.** Every service's `Dockerfile` uses `python:3.12-slim`, installs `requirements.txt`, and runs `uvicorn app.main:app --host 0.0.0.0 --port 8000`.
+**Containers.** Every backend's `Dockerfile` uses `python:3.12-slim`, installs `requirements.txt`, and runs `uvicorn app.main:app --host 0.0.0.0 --port 8000`. `frontend-ui/Dockerfile` uses `node:22-slim` and has two targets: `dev` runs `next dev`; the default one holds only Next.js's standalone output and runs `node server.js` on port 3000 as a non-root user. Its `.dockerignore` keeps env files out, so settings are given when the container starts.
 
-**Dev stack.** `docker-compose-dev.yml` runs the five services, publishing container port 8000 as host ports 8000 (question), 8001 (user), 8002 (answer), 8003 (interaction) and 8080 (frontend). Each service mounts its source directory as a volume, runs Uvicorn with `--reload`, loads its `.env.dev`, and uses `restart: unless-stopped`. Compose does not run PostgreSQL; the databases are external. Inside Compose, base URLs must point at container names on port 8000.
+**Dev stack.** `docker-compose-dev.yml` runs the five services, publishing the backends' container port 8000 as host ports 8000 (question), 8001 (user), 8002 (answer) and 8003 (interaction), and the frontend on 3000. Each service mounts its source directory as a volume, reloads on changes (the frontend keeps `node_modules` and `.next` in volumes of its own), loads its `.env.dev`, and uses `restart: unless-stopped`. Compose does not run PostgreSQL; the databases are external. Inside Compose, base URLs must point at container names on port 8000.
 
-**Local run.** `./dev.sh` starts all five services with `--reload` on ports 8000 to 8003 and 8080, each from its own directory with its own `venv/` and `.env`, prefixing log lines with the service name. Services without a `venv/` are skipped; Ctrl-C stops all of them.
+**Local run.** `./dev.sh` starts the four backends with `--reload` on ports 8000 to 8003, each from its own directory with its own `venv/` and `.env`, and `npm run dev` in `frontend-ui` on port 3000, prefixing log lines with the service name. Services without a `venv/` or `node_modules/` are skipped; Ctrl-C stops all of them.
 
 **Migrations.** Alembic, per backend, run from the service directory (`alembic upgrade head`). The apps do not create tables on startup.
 
-**CI.** `.github/workflows/ci.yml` runs on pushes and pull requests to `main`, with one job per service that runs `docker build`. There is no test suite or linter.
+**CI.** `.github/workflows/ci.yml` runs on pushes and pull requests to `main`, with one job per service that runs `docker build`. The frontend's build also checks its types. There is no test suite.
