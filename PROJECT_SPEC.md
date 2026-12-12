@@ -240,8 +240,8 @@ Request and response bodies are JSON unless stated otherwise. "Auth" means a Bea
 | GET | `/comments/` | no | query `entity`, `entity_ids`, `limit`, `skip` | `Comment[]`, newest first | 200; 400 if `entity` or `entity_ids` missing |
 | GET | `/comments/entity_and_user_id` | no | query `entity`, `user_id` | `Comment[]` written by the user | 200 |
 | GET | `/comments/{id}` | no | | `Comment` | 200; 404 |
-| POST | `/comments/` | yes | `{body, entity, entity_id}` | `Comment` | 201; 404 parent does not exist; 503/502 |
-| PUT | `/comments/{id}` | yes | `{body}` | `Comment` | 200; 404; 403 not the author |
+| POST | `/comments/` | yes | `{body, entity, entity_id}`: body 1 to 1,000 characters | `Comment` | 201; 422 outside the limits; 404 parent does not exist; 503/502 |
+| PUT | `/comments/{id}` | yes | `{body}` | `Comment` | 200; 422 outside the limits; 404; 403 not the author |
 | DELETE | `/comments/{id}` | yes | | none | 204; 404; 403 not the author |
 | POST | `/votes/` | yes | `{entity, entity_id, type}` | `Vote` | 201; 404 parent does not exist; 409 user already voted on it; 503/502 |
 | DELETE | `/votes/{id}` | yes | | none | 204; 404 unless the vote exists and belongs to the caller |

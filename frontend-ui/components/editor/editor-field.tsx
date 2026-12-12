@@ -13,10 +13,12 @@ type Props = {
   error?: string;
   /** Markdown to start with. */
   defaultValue?: string;
+  autoFocus?: boolean;
 };
 
 /** A form field for formatted text. It sends Markdown under `name`. */
-export function EditorField({ name, label, hint, error, defaultValue = "" }: Props) {
+export function EditorField(props: Props) {
+  const { name, label, hint, error, defaultValue = "", autoFocus = false } = props;
   const [markdown, setMarkdown] = useState(defaultValue);
   const [linkOpen, setLinkOpen] = useState(false);
   const id = useId();
@@ -25,6 +27,7 @@ export function EditorField({ name, label, hint, error, defaultValue = "" }: Pro
     extensions,
     content: defaultValue,
     contentType: "markdown",
+    autofocus: autoFocus && "end",
     // The server can't make an editor, so wait for the browser.
     immediatelyRender: false,
     onUpdate: ({ editor }) => setMarkdown(editor.getMarkdown()),

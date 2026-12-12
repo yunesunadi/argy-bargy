@@ -4,7 +4,9 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Message } from "@/components/message";
 import { MissingDetails } from "@/components/missing-details";
-import { PostCard } from "@/components/questions/post-card";
+import { NewAnswer } from "@/components/questions/answer-form";
+import { PostCard, type Viewer } from "@/components/questions/post-card";
+import { buttonStyles } from "@/components/ui/button";
 import { ApiError } from "@/lib/api/client";
 import type { Question } from "@/lib/api/questions";
 import { plural } from "@/lib/format";
@@ -13,6 +15,8 @@ import {
   getAnswersWithDetails,
   getQuestionDetails,
 } from "@/lib/question-page";
+import { authUrl } from "@/lib/return-to";
+import { getSession } from "@/lib/session";
 
 type Props = PageProps<"/questions/[id]">;
 
@@ -66,31 +70,57 @@ async function QuestionContent({ id }: { id: string }) {
       <Suspense fallback={<AnswersSkeleton />}>
         <Answers questionId={question.id} />
       </Suspense>
+      {/* Outside Answers, so a half-written answer survives when the list
+          changes or can't be loaded. */}
+      <Suspense>
+        <AnswerBox questionId={question.id} />
+      </Suspense>
     </>
   );
 }
 
 async function QuestionWithDetails({ question }: { question: Question }) {
-  const { details, bookmarks, missing } = await getQuestionDetails(question);
+  const [{ details, bookmarks, missing }, viewer] = await Promise.all([
+    getQuestionDetails(question),
+    getViewer(question.id),
+  ]);
   return (
     <>
       <MissingDetails missing={missing} />
-      <QuestionCard question={question} details={details} bookmarks={bookmarks} />
+      <QuestionCard
+        question={question}
+        details={details}
+        bookmarks={bookmarks}
+        viewer={viewer}
+      />
     </>
   );
+}
+
+async function getViewer(questionId: number): Promise<Viewer> {
+  const session = await getSession();
+  return { userId: session?.userId ?? null, questionId };
 }
 
 function QuestionCard({
   question,
   details,
   bookmarks,
+  viewer,
 }: {
   question: Question;
   details?: React.ComponentProps<typeof PostCard>["details"];
   bookmarks?: number;
+  viewer?: Viewer;
 }) {
   return (
-    <PostCard label="Question" verb="Asked" post={question} details={details}>
+    <PostCard
+      label="Question"
+      entity="question"
+      post={question}
+      details={details}
+      viewer={viewer}
+    >
       {bookmarks !== undefined && (
         <span>
           <strong className="font-semibold">{bookmarks}</strong>{" "}
@@ -111,6 +141,7 @@ function QuestionCard({
 }
 
 async function Answers({ questionId }: { questionId: number }) {
+  const viewer = await getViewer(questionId);
   let result: Awaited<ReturnType<typeof getAnswersWithDetails>>;
   try {
     result = await getAnswersWithDetails(questionId);
@@ -147,12 +178,46 @@ async function Answers({ questionId }: { questionId: number }) {
           <PostCard
             key={answer.id}
             label={`Answer by ${answer.author?.name ?? "unknown author"}`}
-            verb="Answered"
+            entity="answer"
             post={answer}
             details={answer}
+            viewer={viewer}
             accepted={answer.accepted}
           />
         ))}
+      </div>
+    </section>
+  );
+}
+
+async function AnswerBox({ questionId }: { questionId: number }) {
+  const session = await getSession();
+  if (session) {
+    return (
+      <section className="mt-8">
+        <h2 className="mb-3 text-[1.375rem] leading-tight font-semibold sm:text-[1.625rem]">
+          Your answer
+        </h2>
+        {/* The key keeps one user's draft away from the next user. */}
+        <NewAnswer key={session.userId} questionId={questionId} />
+      </section>
+    );
+  }
+
+  const here = `/questions/${questionId}`;
+  return (
+    <section className="mt-8 rounded-card bg-surface px-5 py-7 sm:px-6">
+      <h2 className="text-xl font-semibold">Got an answer?</h2>
+      <p className="mt-1 mb-4 text-muted">
+        Log in to post it. You&apos;ll come straight back to this question.
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <Link href={authUrl("/login", here)} className={buttonStyles("accent")}>
+          Log in
+        </Link>
+        <Link href={authUrl("/register", here)} className={buttonStyles("outline")}>
+          Register
+        </Link>
       </div>
     </section>
   );

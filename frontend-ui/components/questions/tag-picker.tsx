@@ -10,8 +10,8 @@ const TYPING_PAUSE_MS = 200;
 type Result = { search: string; tags: Tag[] } | { search: string; failed: true };
 
 /** Sends the ID of every chosen tag under the name "tags". */
-export function TagPicker(props: { error?: string }) {
-  const [chosen, setChosen] = useState<Tag[]>([]);
+export function TagPicker(props: { defaultTags?: Tag[]; error?: string }) {
+  const [chosen, setChosen] = useState<Tag[]>(props.defaultTags ?? []);
   // Choosing a tag fixes the mistake, so stop showing it.
   const error = chosen.length === 0 ? props.error : undefined;
   const [search, setSearch] = useState("");

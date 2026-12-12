@@ -1,5 +1,6 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, StringConstraints
 from datetime import datetime
+from typing import Annotated
 
 from .enums import EntityType, VoteType
 
@@ -19,16 +20,19 @@ class Bookmark(BookmarkBase):
   class Config:
     from_attributes = True
 
+# The limit applies only to what users send, so older, longer comments still load.
+NewCommentBody = Annotated[str, StringConstraints(max_length=1000, pattern=r"\S")]
+
 class CommentBase(BaseModel):
   body: str
   entity: EntityType
   entity_id: int
 
 class CommentCreate(CommentBase):
-  pass
+  body: NewCommentBody
 
 class CommentUpdate(BaseModel):
-  body: str
+  body: NewCommentBody
 
 class Comment(CommentBase):
   id: int

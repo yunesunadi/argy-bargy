@@ -65,7 +65,8 @@ async function request<T>(
     throw new ApiError(service, response.status, `replied ${response.status}`);
   }
 
-  return response.json();
+  // 204 means "done, nothing to send back", which is how deletes answer.
+  return response.status === 204 ? (undefined as T) : response.json();
 }
 
 export function apiGet<T>(service: Service, path: string, params: Params = {}) {
@@ -82,16 +83,39 @@ export function apiPost<T>(
   body: URLSearchParams | object,
   token?: string,
 ) {
+  return send<T>("POST", service, path, body, token);
+}
+
+export function apiPut<T>(
+  service: Service,
+  path: string,
+  body: object,
+  token: string,
+) {
+  return send<T>("PUT", service, path, body, token);
+}
+
+export function apiDelete(service: Service, path: string, token: string) {
+  return send<void>("DELETE", service, path, undefined, token);
+}
+
+function send<T>(
+  method: "POST" | "PUT" | "DELETE",
+  service: Service,
+  path: string,
+  body?: URLSearchParams | object,
+  token?: string,
+) {
   const headers = new Headers();
   if (token) headers.set("Authorization", `Bearer ${token}`);
 
   // fetch sets the right Content-Type for URLSearchParams by itself.
   const isForm = body instanceof URLSearchParams;
-  if (!isForm) headers.set("Content-Type", "application/json");
+  if (body && !isForm) headers.set("Content-Type", "application/json");
 
   return request<T>(service, path, {}, {
-    method: "POST",
+    method,
     headers,
-    body: isForm ? body : JSON.stringify(body),
+    body: isForm ? body : body && JSON.stringify(body),
   });
 }

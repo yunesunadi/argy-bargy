@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { AskForm } from "@/components/questions/ask-form";
+import {
+  QuestionForm,
+  QuestionFormSkeleton,
+} from "@/components/questions/question-form";
 import { loginRequiredUrl } from "@/lib/return-to";
 import { getSession } from "@/lib/session";
 
@@ -13,7 +16,7 @@ export default function Page() {
       <h1 className="mb-5 text-[2.5rem] leading-none font-extrabold tracking-tight sm:text-5xl">
         Ask a question
       </h1>
-      <Suspense fallback={<FormSkeleton />}>
+      <Suspense fallback={<QuestionFormSkeleton />}>
         <AskContent />
       </Suspense>
     </div>
@@ -26,17 +29,5 @@ async function AskContent() {
 
   // Next.js keeps a half-written form when you leave the page and come back.
   // The key gives each user their own, so nobody sees someone else's draft.
-  return <AskForm key={session.userId} />;
-}
-
-function FormSkeleton() {
-  return (
-    <div role="status">
-      <span className="sr-only">Loading…</span>
-      <div
-        aria-hidden
-        className="h-[620px] rounded-card rounded-bl-sm bg-surface motion-safe:animate-pulse"
-      />
-    </div>
-  );
+  return <QuestionForm key={session.userId} />;
 }

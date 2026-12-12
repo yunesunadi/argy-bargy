@@ -1,5 +1,5 @@
 import "server-only";
-import { apiGet } from "./client";
+import { apiDelete, apiGet, apiPost, apiPut } from "./client";
 
 export type AnswerStats = { answers_count: number; has_right_answer: boolean };
 
@@ -40,4 +40,27 @@ export async function getAcceptedAnswerIds(answerIds: number[]) {
     { answer_ids: answerIds },
   );
   return accepted.map((row) => row.answer_id);
+}
+
+/** Returns the new answer's ID. */
+export async function createAnswer(
+  answer: { question_id: number; body: string },
+  token: string,
+) {
+  const created = await apiPost<{ id: number }>(
+    "answer-service",
+    "/answers/",
+    answer,
+    token,
+  );
+  return created.id;
+}
+
+/** The service refuses with a 403 when the token isn't the author's. */
+export function updateAnswer(id: number, body: string, token: string) {
+  return apiPut<Answer>("answer-service", `/answers/${id}`, { body }, token);
+}
+
+export function removeAnswer(id: number, token: string) {
+  return apiDelete("answer-service", `/answers/${id}`, token);
 }

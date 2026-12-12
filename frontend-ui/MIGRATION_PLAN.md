@@ -49,6 +49,7 @@ Tiptap replaces the earlier EasyMDE suggestion, which was for the Jinja2 pages.
 | `onsolid` | `#FFFFFF` | `#16162B` | Text on solid |
 | `success` | `#1B6B4A` | `#7FDDB0` | Success messages |
 | `warning` | `#7A4E00` | `#F2C063` | Warning messages |
+| `scrim` | `#10121F` at 60% | same | Dims the page behind a dialog |
 
 - **Fonts:** Bricolage Grotesque (600, 800) for headings, Figtree (400, 500, 600) for everything else
 - **Text sizes:** 48px page title, 20px card title, 16px body, 14px details
@@ -118,11 +119,17 @@ The Unanswered tab compares the two services' results on the Next.js server. The
 The old posts in the local database were converted on 2026-12-12. Any other database with HTML posts needs the same before it uses `frontend-ui`.
 
 ### 7. Answers, comments, editing and deleting
-- [ ] Post, edit and delete answers; edit and delete questions
-- [ ] Add and delete comments
-- [ ] Show a login prompt instead of the answer box when logged out
+- [x] Post, edit and delete answers; edit and delete questions
+- [x] Add and delete comments
+- [x] Show a login prompt instead of the answer box when logged out
 
 **Learn:** refreshing the page after a change, ownership checks.
+
+- `changeAsUser()` in `lib/actions/change.ts` checks the login, makes one change and calls `refresh()`. Later actions can use it too. The backend does the ownership check; the page only decides which buttons to show.
+- `components/forms/` has the shared parts: `DeleteButton` (asks first), `FormProblem` and `callServer`, which keeps the text when our server can't be reached.
+- `/questions/{id}/edit` uses the same form as the Ask page. Answers are edited in place.
+- Comments: 1 to 1,000 characters, in `lib/post-limits.ts` and interaction-service's `schemas.py`.
+- The editor can't keep tables or images, and turns `#` and `##` headings into normal text. It can't create them either, so this only affects posts sent straight to the API.
 
 ### 8. Votes, bookmarks and accepted answers
 - [ ] Vote, bookmark and accept without a page reload

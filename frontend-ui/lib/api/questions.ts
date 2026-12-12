@@ -1,5 +1,5 @@
 import "server-only";
-import { apiGet, apiPost } from "./client";
+import { apiDelete, apiGet, apiPost, apiPut } from "./client";
 
 export type Tag = { id: number; name: string; description: string };
 
@@ -30,9 +30,12 @@ export function getQuestion(id: number) {
   return apiGet<Question>("question-service", `/questions/${id}`);
 }
 
-/** Returns the new question's ID. `tags` are tag IDs. */
+/** What the author fills in. `tags` are tag IDs. */
+export type QuestionInput = { title: string; body: string; tags: number[] };
+
+/** Returns the new question's ID. */
 export async function createQuestion(
-  question: { title: string; body: string; tags: number[] },
+  question: QuestionInput,
   token: string,
 ) {
   const created = await apiPost<{ id: number }>(
@@ -42,6 +45,19 @@ export async function createQuestion(
     token,
   );
   return created.id;
+}
+
+/** The service refuses with a 403 when the token isn't the author's. */
+export function updateQuestion(
+  id: number,
+  question: QuestionInput,
+  token: string,
+) {
+  return apiPut<unknown>("question-service", `/questions/${id}`, question, token);
+}
+
+export function removeQuestion(id: number, token: string) {
+  return apiDelete("question-service", `/questions/${id}`, token);
 }
 
 export function getTags(search: string) {

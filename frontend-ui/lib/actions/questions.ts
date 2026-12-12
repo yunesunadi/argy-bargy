@@ -1,70 +1,74 @@
 "use server"; // every export here can be called by the browser
 
-import { ApiError } from "@/lib/api/client";
-import { createQuestion } from "@/lib/api/questions";
+import { redirect } from "next/navigation";
+import {
+  createQuestion,
+  removeQuestion,
+  updateQuestion,
+} from "@/lib/api/questions";
 import { MAX_BODY, MAX_TAGS, MAX_TITLE } from "@/lib/post-limits";
+import { HOME } from "@/lib/return-to";
 import { getSession } from "@/lib/session";
+import {
+  changeAsUser,
+  type ChangeState,
+  checkId,
+  readText,
+  tooLong,
+} from "./change";
 
-/** What the action tells the Ask form. */
-export type AskState = {
-  /** Where the new question is. Only set when posting worked. */
-  postedTo?: string;
+/** What the action tells the question form. */
+export type QuestionState = {
+  /** Where the question is. Only set when saving worked. */
+  savedTo?: string;
   message?: string;
   loggedOut?: boolean;
   errors: { title?: string; body?: string; tags?: string };
   title?: string;
 };
 
-export async function askQuestion(
-  _previous: AskState,
+/** Posts a new question, or changes an old one when `questionId` is given. */
+export async function saveQuestion(
+  questionId: number | undefined,
   form: FormData,
-): Promise<AskState> {
-  const title = String(form.get("title") ?? "").trim();
-  // Browsers send line breaks in forms as \r\n, which would count as two.
-  const body = String(form.get("body") ?? "").replaceAll("\r\n", "\n").trim();
+): Promise<QuestionState> {
+  if (questionId !== undefined) checkId(questionId);
+  const title = readText(form, "title");
+  const body = readText(form, "body");
   const tags = [...new Set(form.getAll("tags").map(Number))];
 
   // Not a redirect to the login page: that would throw away the text.
-  const session = await getSession();
-  if (!session) return { loggedOut: true, errors: {}, title };
+  if (!(await getSession())) return { loggedOut: true, errors: {}, title };
 
-  const errors: AskState["errors"] = {};
-  if (!title) errors.title = "Enter a title.";
-  else if (title.length > MAX_TITLE) {
-    errors.title = `Use at most ${MAX_TITLE} characters. This has ${title.length}.`;
-  }
-  if (!body) errors.body = "Describe your question.";
-  else if (body.length > MAX_BODY) {
-    errors.body = `Use at most ${MAX_BODY.toLocaleString("en")} characters. This has ${body.length.toLocaleString("en")}.`;
-  }
+  const errors: QuestionState["errors"] = {};
+  errors.title = title ? tooLong(title, MAX_TITLE) : "Enter a title.";
+  errors.body = body ? tooLong(body, MAX_BODY) : "Describe your question.";
   if (tags.length === 0 || !tags.every(Number.isSafeInteger)) {
     errors.tags = "Choose at least one tag.";
   } else if (tags.length > MAX_TAGS) {
     errors.tags = `Choose at most ${MAX_TAGS} tags.`;
   }
-  if (Object.keys(errors).length > 0) {
+  if (Object.values(errors).some(Boolean)) {
     return {
-      message: "Fix the fields below, then try again. Your text is still here.",
+      message: "Fix the fields below, then try again.",
       errors,
       title,
     };
   }
 
-  try {
-    const id = await createQuestion(
-      { title, body, tags },
-      session.token,
-    );
-    return { postedTo: `/questions/${id}`, errors: {} };
-  } catch (error) {
-    if (!(error instanceof ApiError)) throw error;
-    if (error.status === 401) return { loggedOut: true, errors: {}, title };
-    console.error(error.message);
-    return {
-      message:
-        "Something went wrong on our side. Your text is still here, so try again in a minute.",
-      errors: {},
-      title,
-    };
-  }
+  let id = questionId;
+  const input = { title, body, tags };
+  const { done, message, loggedOut } = await changeAsUser(async (token) => {
+    if (id === undefined) id = await createQuestion(input, token);
+    else await updateQuestion(id, input, token);
+  });
+  if (done) return { savedTo: `/questions/${id}`, errors: {} };
+  return { loggedOut, message, errors: {}, title };
+}
+
+export async function deleteQuestion(questionId: number): Promise<ChangeState> {
+  checkId(questionId);
+  const state = await changeAsUser((token) => removeQuestion(questionId, token));
+  if (state.done) redirect(HOME); // this question's page no longer exists
+  return state;
 }

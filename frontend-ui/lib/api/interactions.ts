@@ -1,5 +1,5 @@
 import "server-only";
-import { apiGet } from "./client";
+import { apiDelete, apiGet, apiPost } from "./client";
 
 export type Entity = "question" | "answer";
 export type VoteStats = { upvotes_count: number; downvotes_count: number };
@@ -36,4 +36,16 @@ export async function getBookmarkCount(questionId: number) {
     { question_ids: [questionId] },
   );
   return stats[questionId]?.bookmarks_count ?? 0;
+}
+
+export function createComment(
+  comment: { entity: Entity; entity_id: number; body: string },
+  token: string,
+) {
+  return apiPost<Comment>("interaction-service", "/comments/", comment, token);
+}
+
+/** The service refuses with a 403 when the token isn't the author's. */
+export function removeComment(id: number, token: string) {
+  return apiDelete("interaction-service", `/comments/${id}`, token);
 }

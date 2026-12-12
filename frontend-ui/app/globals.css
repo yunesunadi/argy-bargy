@@ -17,6 +17,7 @@
   --on-solid: #ffffff;
   --success: #1b6b4a;
   --warning: #7a4e00;
+  --scrim: rgb(16 18 31 / 0.6); /* dims the page behind a dialog, both modes */
 }
 
 @media (prefers-color-scheme: dark) {
@@ -55,6 +56,7 @@
   --color-on-solid: var(--on-solid);
   --color-success: var(--success);
   --color-warning: var(--warning);
+  --color-scrim: var(--scrim);
 
   --font-sans: var(--font-figtree), sans-serif;
   --font-heading: var(--font-bricolage), sans-serif;
