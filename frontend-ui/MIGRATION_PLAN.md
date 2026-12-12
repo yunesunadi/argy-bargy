@@ -125,16 +125,22 @@ The old posts in the local database were converted on 2026-12-12. Any other data
 
 **Learn:** refreshing the page after a change, ownership checks.
 
-- `changeAsUser()` in `lib/actions/change.ts` checks the login, makes one change and calls `refresh()`. Later actions can use it too. The backend does the ownership check; the page only decides which buttons to show.
+- `changeAndRefresh()` in `lib/actions/change.ts` checks the login, makes one change and calls `refresh()`. Later actions can use it too. The backend does the ownership check; the page only decides which buttons to show.
 - `components/forms/` has the shared parts: `DeleteButton` (asks first), `FormProblem` and `callServer`, which keeps the text when our server can't be reached.
 - `/questions/{id}/edit` uses the same form as the Ask page. Answers are edited in place.
 - Comments: 1 to 1,000 characters, in `lib/post-limits.ts` and interaction-service's `schemas.py`.
 - The editor can't keep tables or images, and turns `#` and `##` headings into normal text. It can't create them either, so this only affects posts sent straight to the API.
 
 ### 8. Votes, bookmarks and accepted answers
-- [ ] Vote, bookmark and accept without a page reload
+- [x] Vote, bookmark and accept without a page reload
 
 **Learn:** `useOptimistic` and undoing a change when the server refuses it.
+
+- `useInstantChange()` in `components/forms/` shows a change at once and goes back by itself when saving fails. Votes, bookmarks and accepting all use it.
+- The actions say what the result should be ("a vote for"), so sending one twice is harmless. They look up the vote's ID themselves.
+- Clicking the other side switches a vote, through the new `PUT /votes/{id}`.
+- Voting and accepting don't refresh the page. Answers keep their order until the next refresh, so they don't jump while someone reads.
+- They use `changeAsUser()`, which is `changeAndRefresh()` without the refresh.
 
 ### 9. Tags
 - [ ] List, detail, create, edit

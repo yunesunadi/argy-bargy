@@ -7,9 +7,17 @@ import { deleteComment } from "@/lib/actions/comments";
 import type { Entity } from "@/lib/api/interactions";
 import type { Author } from "@/lib/api/users";
 import { formatDate, plural } from "@/lib/format";
-import type { CommentWithAuthor, PostDetails } from "@/lib/question-page";
+import type {
+  Bookmarks,
+  CommentWithAuthor,
+  PostDetails,
+  PostVotes,
+} from "@/lib/question-page";
 import { authUrl } from "@/lib/return-to";
+import { Bubble } from "./accepted";
+import { BookmarkButton } from "./bookmark-button";
 import { PostControls } from "./post-controls";
+import { VoteButtons } from "./vote-buttons";
 
 /** Who is looking at the page. `userId` is null when logged out. */
 export type Viewer = { userId: number | null; questionId: number };
@@ -22,14 +30,17 @@ type Props = {
   details?: PostDetails;
   /** Left out while loading. Without it there are no buttons. */
   viewer?: Viewer;
-  accepted?: boolean;
-  /** Extra facts next to the votes, such as bookmarks and tags. */
+  /** Only for questions. */
+  bookmarks?: Bookmarks;
+  /** Only for answers: whether the viewer asked the question. */
+  canAccept?: boolean;
+  /** Extra facts under the text, such as tags. */
   children?: React.ReactNode;
 };
 
 /** The speech bubble a question and an answer share. */
 export function PostCard(props: Props) {
-  const { label, entity, post, details, viewer, accepted = false } = props;
+  const { label, entity, post, details, viewer, canAccept = false } = props;
   const content = <PostContent {...props} />;
 
   return (
@@ -40,11 +51,7 @@ export function PostCard(props: Props) {
       className="flex items-end gap-3 rounded-card"
     >
       <Avatar name={details?.author?.name} className="hidden sm:flex" />
-      <div
-        className={`min-w-0 flex-1 rounded-card rounded-bl-sm bg-surface p-4 sm:px-6 sm:py-5 ${
-          accepted ? "border-2 border-(--solid)" : ""
-        }`}
-      >
+      <Bubble answerId={entity === "answer" ? post.id : undefined}>
         {!viewer && content}
         {viewer?.userId === null && (
           <>
@@ -53,7 +60,7 @@ export function PostCard(props: Props) {
               href={authUrl("/login", `/questions/${viewer.questionId}`)}
               className={`${textButtonStyles("link")} mt-2 -mb-2 min-h-11`}
             >
-              Log in to comment
+              Log in to vote or comment
             </Link>
           </>
         )}
@@ -62,38 +69,44 @@ export function PostCard(props: Props) {
             entity={entity}
             post={{ id: post.id, body: post.body }}
             own={viewer.userId === post.author_id}
+            canAccept={canAccept}
           >
             {content}
           </PostControls>
         )}
-      </div>
+      </Bubble>
     </article>
   );
 }
 
 function PostContent(props: Props) {
-  const { entity, post, details, viewer, accepted, children } = props;
+  const { entity, post, details, viewer, bookmarks, children } = props;
+
+  // Buttons when we know what this user chose before, otherwise only numbers.
+  const votes = details?.votes && (
+    <Votes entity={entity} post={post} votes={details.votes} />
+  );
+  const marks = bookmarks && (
+    <BookmarkCount questionId={post.id} bookmarks={bookmarks} />
+  );
+  const loggedIn = viewer !== undefined && viewer.userId !== null;
+
   return (
     <>
-      {accepted && (
-        <p className="mb-3 w-fit rounded-full bg-solid px-3 py-1 text-sm font-semibold text-on-solid">
-          Accepted answer
-        </p>
-      )}
       <PostBody markdown={post.body} />
-      <div className="mt-4 flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-sm">
-        {details?.votes && (
-          <span>
-            <strong className="font-semibold">
-              {details.votes.upvotes_count}
-            </strong>{" "}
-            for,{" "}
-            <strong className="font-semibold">
-              {details.votes.downvotes_count}
-            </strong>{" "}
-            against
-          </span>
-        )}
+      {loggedIn && (votes || marks) && (
+        <div className="mt-4 flex flex-wrap items-center gap-2 text-sm">
+          {votes}
+          {marks}
+        </div>
+      )}
+      <div
+        className={`flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-sm ${
+          loggedIn ? "mt-3" : "mt-4"
+        }`}
+      >
+        {!loggedIn && votes}
+        {!loggedIn && marks}
         {children}
         <span className="text-muted sm:ml-auto">
           {entity === "question" ? "Asked" : "Answered"}{" "}
@@ -105,6 +118,46 @@ function PostContent(props: Props) {
         <Comments comments={details.comments} userId={viewer?.userId} />
       )}
     </>
+  );
+}
+
+function Votes({
+  entity,
+  post,
+  votes,
+}: {
+  entity: Entity;
+  post: { id: number };
+  votes: PostVotes;
+}) {
+  const { mine } = votes;
+  if (mine !== undefined) {
+    return <VoteButtons entity={entity} postId={post.id} votes={{ ...votes, mine }} />;
+  }
+  return (
+    <span>
+      <strong className="font-semibold">{votes.upvotes_count}</strong> for,{" "}
+      <strong className="font-semibold">{votes.downvotes_count}</strong> against
+    </span>
+  );
+}
+
+function BookmarkCount({
+  questionId,
+  bookmarks,
+}: {
+  questionId: number;
+  bookmarks: Bookmarks;
+}) {
+  const { count, mine } = bookmarks;
+  if (mine !== undefined) {
+    return <BookmarkButton questionId={questionId} bookmarks={{ count, mine }} />;
+  }
+  return (
+    <span>
+      <strong className="font-semibold">{count}</strong>{" "}
+      {count === 1 ? "bookmark" : "bookmarks"}
+    </span>
   );
 }
 

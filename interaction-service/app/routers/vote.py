@@ -37,6 +37,19 @@ def create_vote(vote: schemas.VoteCreate, db: Session = Depends(get_db), user_id
 
   return new_vote
 
+@router.put("/{id}", response_model=schemas.Vote)
+def update_vote(id: int, updated_vote: schemas.VoteUpdate, db: Session = Depends(get_db), user_id: int = Depends(get_current_user_id)):
+  vote = db.query(models.Vote).filter(models.Vote.id == id, models.Vote.user_id == user_id).first()
+
+  if not vote:
+    raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Vote with id {id} and user id {user_id} does not exist")
+
+  vote.type = updated_vote.type
+  db.commit()
+  db.refresh(vote)
+
+  return vote
+
 @router.delete("/{id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_vote(id: int, db: Session = Depends(get_db), user_id: int = Depends(get_current_user_id)):
 

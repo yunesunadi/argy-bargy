@@ -1,7 +1,7 @@
 import "server-only";
 import { refresh } from "next/cache";
 import { ApiError } from "@/lib/api/client";
-import { getSession } from "@/lib/session";
+import { getSession, type Session } from "@/lib/session";
 
 /** What an action tells the form or button that called it. */
 export type ChangeState = {
@@ -14,27 +14,36 @@ export type ChangeState = {
 };
 
 /**
- * Checks the login, makes one change and refreshes the page. The backend
+ * Checks the login and makes one change. The backend
  * compares the token's user with the author, so a request for someone else's
  * post fails there with a 403, even when it didn't come from our buttons.
  */
 export async function changeAsUser(
-  change: (token: string) => Promise<unknown>,
+  change: (session: Session) => Promise<unknown>,
 ): Promise<ChangeState> {
   const session = await getSession();
   if (!session) return { loggedOut: true };
 
   try {
-    await change(session.token);
+    await change(session);
   } catch (error) {
     if (!(error instanceof ApiError)) throw error;
     return explain(error);
   }
 
-  // The server makes the current page again, and the new version travels back
-  // in the same response as this result.
-  refresh();
   return { done: true };
+}
+
+/**
+ * Like changeAsUser, but the server also makes the current page again. The new
+ * version travels back in the same response as this result.
+ */
+export async function changeAndRefresh(
+  change: (session: Session) => Promise<unknown>,
+): Promise<ChangeState> {
+  const state = await changeAsUser(change);
+  if (state.done) refresh();
+  return state;
 }
 
 function explain(error: ApiError): ChangeState {

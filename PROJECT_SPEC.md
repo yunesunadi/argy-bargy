@@ -128,7 +128,8 @@ In the backends, `USER_SERVICE_BASE_URL` is used only as the Swagger `tokenUrl` 
 | answer | `author_id` | author: update, delete |
 | accepted answer | question's `author_id` (create), `right_answers.user_id` (delete) | question author accepts; the accepting user removes |
 | comment | `author_id` | author: update, delete |
-| vote, bookmark | `user_id` | owner: delete |
+| vote | `user_id` | owner: update, delete |
+| bookmark | `user_id` | owner: delete |
 
 ## Inter-service communication
 
@@ -244,6 +245,7 @@ Request and response bodies are JSON unless stated otherwise. "Auth" means a Bea
 | PUT | `/comments/{id}` | yes | `{body}` | `Comment` | 200; 422 outside the limits; 404; 403 not the author |
 | DELETE | `/comments/{id}` | yes | | none | 204; 404; 403 not the author |
 | POST | `/votes/` | yes | `{entity, entity_id, type}` | `Vote` | 201; 404 parent does not exist; 409 user already voted on it; 503/502 |
+| PUT | `/votes/{id}` | yes | `{type}` | `Vote` | 200; 422 unknown type; 404 unless the vote exists and belongs to the caller |
 | DELETE | `/votes/{id}` | yes | | none | 204; 404 unless the vote exists and belongs to the caller |
 | GET | `/votes/stats_by_entity_ids` | no | query `entity`, `entity_ids` | `{entity: {entity_id: {upvotes_count, downvotes_count}}}`, zeros for IDs without votes | 200; 400 if `entity_ids` empty |
 | GET | `/votes/entity_and_entity_ids_and_user_id` | no | query `entity`, `user_id`, `entity_ids` | `Vote[]` | 200; 400 if `entity_ids` empty |

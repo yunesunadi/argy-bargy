@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Message } from "@/components/message";
 import { MissingDetails } from "@/components/missing-details";
+import { AcceptedAnswer } from "@/components/questions/accepted";
 import { NewAnswer } from "@/components/questions/answer-form";
 import { PostCard, type Viewer } from "@/components/questions/post-card";
 import { buttonStyles } from "@/components/ui/button";
@@ -11,6 +12,7 @@ import { ApiError } from "@/lib/api/client";
 import type { Question } from "@/lib/api/questions";
 import { plural } from "@/lib/format";
 import {
+  type Bookmarks,
   findQuestion,
   getAnswersWithDetails,
   getQuestionDetails,
@@ -68,7 +70,7 @@ async function QuestionContent({ id }: { id: string }) {
         <QuestionWithDetails question={question} />
       </Suspense>
       <Suspense fallback={<AnswersSkeleton />}>
-        <Answers questionId={question.id} />
+        <Answers question={question} />
       </Suspense>
       {/* Outside Answers, so a half-written answer survives when the list
           changes or can't be loaded. */}
@@ -80,10 +82,11 @@ async function QuestionContent({ id }: { id: string }) {
 }
 
 async function QuestionWithDetails({ question }: { question: Question }) {
-  const [{ details, bookmarks, missing }, viewer] = await Promise.all([
-    getQuestionDetails(question),
-    getViewer(question.id),
-  ]);
+  const viewer = await getViewer(question.id);
+  const { details, bookmarks, missing } = await getQuestionDetails(
+    question,
+    viewer.userId,
+  );
   return (
     <>
       <MissingDetails missing={missing} />
@@ -110,7 +113,7 @@ function QuestionCard({
 }: {
   question: Question;
   details?: React.ComponentProps<typeof PostCard>["details"];
-  bookmarks?: number;
+  bookmarks?: Bookmarks;
   viewer?: Viewer;
 }) {
   return (
@@ -120,13 +123,8 @@ function QuestionCard({
       post={question}
       details={details}
       viewer={viewer}
+      bookmarks={bookmarks}
     >
-      {bookmarks !== undefined && (
-        <span>
-          <strong className="font-semibold">{bookmarks}</strong>{" "}
-          {bookmarks === 1 ? "bookmark" : "bookmarks"}
-        </span>
-      )}
       {question.tags.map((tag) => (
         <Link
           key={tag.id}
@@ -140,11 +138,11 @@ function QuestionCard({
   );
 }
 
-async function Answers({ questionId }: { questionId: number }) {
-  const viewer = await getViewer(questionId);
+async function Answers({ question }: { question: Question }) {
+  const viewer = await getViewer(question.id);
   let result: Awaited<ReturnType<typeof getAnswersWithDetails>>;
   try {
-    result = await getAnswersWithDetails(questionId);
+    result = await getAnswersWithDetails(question.id, viewer.userId);
   } catch (error) {
     if (!(error instanceof ApiError)) throw error;
     console.error(error.message);
@@ -157,7 +155,7 @@ async function Answers({ questionId }: { questionId: number }) {
     );
   }
 
-  const { answers, missing } = result;
+  const { answers, acceptedId, missing } = result;
   if (answers.length === 0) {
     return (
       <section className="mt-8 rounded-card bg-surface px-5 py-7">
@@ -173,7 +171,7 @@ async function Answers({ questionId }: { questionId: number }) {
         {plural(answers.length, "answer")}
       </h2>
       <MissingDetails missing={missing} />
-      <div className="flex flex-col gap-3">
+      <AcceptedAnswer accepted={{ answerId: acceptedId ?? null }}>
         {answers.map((answer) => (
           <PostCard
             key={answer.id}
@@ -182,10 +180,12 @@ async function Answers({ questionId }: { questionId: number }) {
             post={answer}
             details={answer}
             viewer={viewer}
-            accepted={answer.accepted}
+            canAccept={
+              acceptedId !== undefined && viewer.userId === question.author_id
+            }
           />
         ))}
-      </div>
+      </AcceptedAnswer>
     </section>
   );
 }

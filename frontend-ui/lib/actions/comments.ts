@@ -3,7 +3,7 @@
 import { createComment, type Entity, removeComment } from "@/lib/api/interactions";
 import { MAX_COMMENT } from "@/lib/post-limits";
 import {
-  changeAsUser,
+  changeAndRefresh,
   type ChangeState,
   checkId,
   readText,
@@ -19,12 +19,12 @@ export async function addComment(
   const body = readText(form, "body");
   const error = body ? tooLong(body, MAX_COMMENT) : "Write your comment.";
   if (error) return { error };
-  return changeAsUser((token) =>
+  return changeAndRefresh(({ token }) =>
     createComment({ entity, entity_id: postId, body }, token),
   );
 }
 
 export async function deleteComment(commentId: number): Promise<ChangeState> {
   checkId(commentId);
-  return changeAsUser((token) => removeComment(commentId, token));
+  return changeAndRefresh(({ token }) => removeComment(commentId, token));
 }

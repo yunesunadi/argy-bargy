@@ -51,6 +51,9 @@ class VoteBase(BaseModel):
 class VoteCreate(VoteBase):
   pass
 
+class VoteUpdate(BaseModel):
+  type: VoteType
+
 class Vote(VoteBase):
   id: int
   user_id: int

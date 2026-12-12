@@ -32,14 +32,30 @@ export function getAnswers(questionId: number) {
   });
 }
 
-/** Which of these answers are accepted. `answerIds` must not be empty. */
-export async function getAcceptedAnswerIds(answerIds: number[]) {
-  const accepted = await apiGet<{ answer_id: number }[]>(
+/**
+ * Which of these answers are accepted. `id` belongs to the acceptance itself,
+ * not to the answer. `answerIds` must not be empty.
+ */
+export function getAcceptances(answerIds: number[]) {
+  return apiGet<{ id: number; answer_id: number }[]>(
     "answer-service",
     "/right_answers/by_answer_ids",
     { answer_ids: answerIds },
   );
-  return accepted.map((row) => row.answer_id);
+}
+
+/** Replaces an earlier acceptance. Only the question's author may do this. */
+export function createAcceptance(answerId: number, token: string) {
+  return apiPost<unknown>(
+    "answer-service",
+    "/right_answers/",
+    { answer_id: answerId },
+    token,
+  );
+}
+
+export function removeAcceptance(id: number, token: string) {
+  return apiDelete("answer-service", `/right_answers/${id}`, token);
 }
 
 /** Returns the new answer's ID. */

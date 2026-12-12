@@ -10,7 +10,7 @@ import { MAX_BODY, MAX_TAGS, MAX_TITLE } from "@/lib/post-limits";
 import { HOME } from "@/lib/return-to";
 import { getSession } from "@/lib/session";
 import {
-  changeAsUser,
+  changeAndRefresh,
   type ChangeState,
   checkId,
   readText,
@@ -58,7 +58,7 @@ export async function saveQuestion(
 
   let id = questionId;
   const input = { title, body, tags };
-  const { done, message, loggedOut } = await changeAsUser(async (token) => {
+  const { done, message, loggedOut } = await changeAndRefresh(async ({ token }) => {
     if (id === undefined) id = await createQuestion(input, token);
     else await updateQuestion(id, input, token);
   });
@@ -68,7 +68,7 @@ export async function saveQuestion(
 
 export async function deleteQuestion(questionId: number): Promise<ChangeState> {
   checkId(questionId);
-  const state = await changeAsUser((token) => removeQuestion(questionId, token));
+  const state = await changeAndRefresh(({ token }) => removeQuestion(questionId, token));
   if (state.done) redirect(HOME); // this question's page no longer exists
   return state;
 }
