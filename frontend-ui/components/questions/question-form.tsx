@@ -1,11 +1,12 @@
 "use client"; // holds what the user typed while the server checks it
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { startTransition, useActionState, useEffect, useRef, useState } from "react";
+import { startTransition, useActionState, useRef } from "react";
 import { EditorField } from "@/components/editor/editor-field";
 import { callServer } from "@/components/forms/call-server";
 import { FormProblem } from "@/components/forms/form-problem";
+import { useFreshForm } from "@/components/forms/use-fresh-form";
+import { useShowProblem } from "@/components/forms/use-show-problem";
 import { buttonStyles } from "@/components/ui/button";
 import { TextField } from "@/components/ui/text-field";
 import { type QuestionState, saveQuestion } from "@/lib/actions/questions";
@@ -14,22 +15,9 @@ import { TagPicker } from "./tag-picker";
 
 /** Asks a new question, or edits the one that is given. */
 export function QuestionForm({ question }: { question?: Question }) {
-  // Next.js keeps this page after leaving it. A new key makes a fresh form, so
-  // the posted or cancelled text isn't still there the next time.
-  const [formNumber, setFormNumber] = useState(0);
-  const router = useRouter();
-  const reset = () => setFormNumber(formNumber + 1);
-
+  const { key, reset, leaveTo } = useFreshForm();
   return (
-    <Fields
-      key={formNumber}
-      question={question}
-      onCancel={reset}
-      onSaved={(path) => {
-        reset();
-        router.push(path);
-      }}
-    />
+    <Fields key={key} question={question} onCancel={reset} onSaved={leaveTo} />
   );
 }
 
@@ -61,14 +49,7 @@ function Fields(props: {
     title: question?.title,
   });
 
-  // After a failed submit, take the cursor to the first mistake. Without one,
-  // go up to the message.
-  useEffect(() => {
-    if (!state.message && !state.loggedOut) return;
-    const mistake = form.current?.querySelector<HTMLElement>("[aria-invalid=true]");
-    if (mistake) mistake.focus();
-    else window.scrollTo({ top: 0 });
-  }, [state]);
+  useShowProblem(form, state);
 
   return (
     <>

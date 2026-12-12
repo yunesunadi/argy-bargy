@@ -195,22 +195,24 @@ Request and response bodies are JSON unless stated otherwise. "Auth" means a Bea
 | GET | `/questions/by_ids` | no | query `ids` | `Question[]` | 200; 400 if `ids` empty |
 | GET | `/questions/unanswered` | no | query `ids`, `limit`, `skip`, `search` | `Question[]` among `ids`, newest first | 200; 400 if `ids` empty |
 | GET | `/questions/unanswered/count` | no | query `ids`, `search` | integer | 200; 400 if `ids` empty |
-| GET | `/questions/tagged/{tag_id}` | no | | `Question[]` whose `tags` contain `tag_id`, newest first | 200 |
+| GET | `/questions/tagged/{tag_id}` | no | query `limit`, `skip` | `Question[]` whose `tags` contain `tag_id`, newest first | 200 |
+| GET | `/questions/tagged/{tag_id}/count` | no | | integer | 200 |
 | GET | `/questions/author/{author_id}` | no | | `Question[]`, newest first | 200 |
 | GET | `/questions/{id}` | no | | `Question` | 200; 404 |
 | POST | `/questions/` | yes | `{title, body, tags: int[]}`: title 1 to 150 characters, body 1 to 30,000, 1 to 4 tags | `QuestionResponse` | 201; 422 outside the limits |
 | PUT | `/questions/{id}` | yes | Same as `POST` (full replace) | `QuestionResponse` | 200; 422 outside the limits; 404; 403 not the author |
 | DELETE | `/questions/{id}` | yes | | none | 204; 404; 403 not the author. Schedules delete cleanup |
 | GET | `/tags/` | no | query `limit`, `skip`, `search` (name) | `Tag[]`, newest first | 200 |
-| POST | `/tags/` | yes | `{name, description}` | `Tag` | 201 |
+| GET | `/tags/count` | no | query `search` (name) | integer | 200 |
+| POST | `/tags/` | yes | `{name, description}`: name 1 to 35 characters, description 1 to 500 | `Tag` | 201; 422 outside the limits; 409 name taken, ignoring upper and lower case |
 | GET | `/tags/{id}` | no | | `Tag` | 200; 404 |
-| PUT | `/tags/{id}` | yes | `{description}` | `Tag` | 200; 404; 403 not the owner |
+| PUT | `/tags/{id}` | yes | `{description}`: 1 to 500 characters | `Tag` | 200; 422 outside the limits; 404; 403 not the owner |
 
 - `Question`: `{id, title, body, author_id, tags: [{id, name, description}], created_at, updated_at}`.
 - `QuestionResponse`: same, but `tags` is the raw `int[]`.
 - `Tag`: `{id, name, description, user_id, created_at, updated_at}`.
 - "Unanswered" is decided by the caller: `/questions/unanswered` only filters, searches and paginates within the supplied `ids`.
-- Tags cannot be deleted, and a tag's name cannot be changed.
+- Tags cannot be deleted, and a tag's name cannot be changed. The name check is in the code, not a unique index, so two identical requests at the same moment could both succeed.
 
 ### answer-service
 

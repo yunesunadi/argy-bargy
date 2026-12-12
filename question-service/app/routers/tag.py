@@ -17,7 +17,7 @@ def get_tags(
 ):
   tags = (
     db.query(models.Tag)
-      .filter(models.Tag.name.ilike(f"%{search}%"))
+      .filter(models.Tag.name.icontains(search, autoescape=True))
       .order_by(models.Tag.created_at.desc())
       .limit(limit)
       .offset(skip)
@@ -25,9 +25,25 @@ def get_tags(
   )
   return tags
 
+@router.get("/count")
+def get_tags_count(
+  db: Session = Depends(get_db),
+  search: Optional[str] = "",
+):
+  return (
+    db.query(models.Tag)
+      .filter(models.Tag.name.icontains(search, autoescape=True))
+      .count()
+  )
+
 
 @router.post("/", status_code=status.HTTP_201_CREATED, response_model=schemas.Tag)
 def create_tag(tag: schemas.TagCreate, db: Session = Depends(get_db), user_id: int = Depends(get_current_user_id)):
+  taken = db.query(models.Tag.id).filter(func.lower(models.Tag.name) == func.lower(tag.name)).first()
+
+  if taken:
+    raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="A tag with this name already exists")
+
   new_tag = models.Tag(user_id=user_id, **tag.model_dump())
 
   db.add(new_tag)

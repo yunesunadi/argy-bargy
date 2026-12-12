@@ -17,15 +17,22 @@ export function Pagination({
   current,
   last,
   hrefFor,
+  indent,
 }: {
   current: number;
   last: number;
   hrefFor: (page: number) => string;
+  /** Lines the numbers up with cards that have an avatar beside them. */
+  indent?: boolean;
 }) {
-  if (last <= 1) return null;
+  // A single page needs no links, unless the visitor is beyond it.
+  if (last < 1 || (last === 1 && current === 1)) return null;
 
   return (
-    <nav aria-label="Pages" className="mt-5 flex flex-wrap gap-2 sm:pl-12">
+    <nav
+      aria-label="Pages"
+      className={`mt-5 flex flex-wrap gap-2 ${indent ? "sm:pl-12" : ""}`}
+    >
       {visiblePages(current, last).map((page, index) =>
         page === null ? (
           <span key={`gap-${index}`} aria-hidden className="self-center px-1">

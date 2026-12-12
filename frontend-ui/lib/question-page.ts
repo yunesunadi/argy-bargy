@@ -1,7 +1,6 @@
 import "server-only";
 import { cache } from "react";
 import { type Answer, getAcceptances, getAnswers } from "./api/answers";
-import { ApiError } from "./api/client";
 import {
   type Comment,
   type Entity,
@@ -16,6 +15,7 @@ import {
 import { optional } from "./api/optional";
 import { getQuestion, type Question } from "./api/questions";
 import { type Author, getAuthors } from "./api/users";
+import { findById } from "./find-by-id";
 
 export type CommentWithAuthor = Comment & { author?: Author };
 
@@ -39,19 +39,8 @@ export type AnswerWithDetails = Answer & PostDetails;
  * The question, or null when it doesn't exist. cache() lets the page title and
  * the page itself share one request.
  */
-export const findQuestion = cache(
-  async (idFromUrl: string): Promise<Question | null> => {
-    // Anyone can type anything in the URL. 2147483647 is PostgreSQL's limit.
-    const id = Number(idFromUrl);
-    if (!/^\d+$/.test(idFromUrl) || id > 2_147_483_647) return null;
-
-    try {
-      return await getQuestion(id);
-    } catch (error) {
-      if (error instanceof ApiError && error.status === 404) return null;
-      throw error;
-    }
-  },
+export const findQuestion = cache((idFromUrl: string) =>
+  findById(idFromUrl, getQuestion),
 );
 
 /** `userId` is null when nobody is logged in. */

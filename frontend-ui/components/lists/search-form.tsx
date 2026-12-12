@@ -2,10 +2,20 @@ import Form from "next/form";
 import { SearchInput } from "./search-input";
 
 /** Submitting adds ?search=… to the URL; the page reads it on the server. */
-export function SearchForm({ action, value }: { action: string; value: string }) {
+export function SearchForm({
+  action,
+  value,
+  label,
+  placeholder,
+}: {
+  action: string;
+  value: string;
+  label: string;
+  placeholder: string;
+}) {
   return (
     <Form action={action} role="search" className="relative min-w-0 flex-[1_1_260px]">
-      <SearchInput value={value} />
+      <SearchInput value={value} label={label} placeholder={placeholder} />
       <button
         type="submit"
         aria-label="Search"

@@ -143,10 +143,18 @@ The old posts in the local database were converted on 2026-12-12. Any other data
 - They use `changeAsUser()`, which is `changeAndRefresh()` without the refresh.
 
 ### 9. Tags
-- [ ] List, detail, create, edit
-- [ ] Backend: `/tags/count`, so search and pagination cover every tag
+- [x] List, detail, create, edit
+- [x] Backend: `/tags/count`, so search and pagination cover every tag
+- [x] Backend: pages and a count for a tag's questions, limits for tags, no duplicate names
 
 **Learn:** reusing the pieces from earlier steps.
+
+- `components/lists/` has what every list page needs: search box, page numbers and the "nothing here" card. `lib/list-url.ts` reads and builds their addresses. Use both for the user list.
+- `QuestionResults` shows one page of questions from any source. The question lists and the tag page use it, and the profile tabs can too.
+- `findById()` turns an ID from the URL into a row, or null when there is none.
+- New forms can use `useFreshForm()`, `useShowProblem()` and `TextAreaField`.
+- Limits: name 35, description 500 characters, in `lib/post-limits.ts` and question-service's `schemas.py`.
+- Two people creating the same tag at the same moment could both succeed. Only a unique index, which needs a migration, can prevent that.
 
 ### 10. Users and profiles
 - [ ] User list and public profiles, with the ten activity tabs sharing one layout

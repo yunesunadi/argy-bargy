@@ -1,7 +1,7 @@
 "use client"; // searches while the user types
 
 import { useEffect, useId, useRef, useState } from "react";
-import type { Tag } from "@/lib/api/questions";
+import type { Tag } from "@/lib/api/tags";
 import { plural } from "@/lib/format";
 import { MAX_TAGS } from "@/lib/post-limits";
 

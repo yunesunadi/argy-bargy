@@ -9,9 +9,12 @@ import { optional } from "./api/optional";
 import {
   getQuestionCount,
   getQuestions,
+  getTaggedCount,
+  getTaggedQuestions,
   type Question,
 } from "./api/questions";
 import { type Author, getAuthors } from "./api/users";
+import { pageRange } from "./list-url";
 
 export const PAGE_SIZE = 5;
 
@@ -24,18 +27,41 @@ export type QuestionSummary = Question & {
   author?: Author;
 };
 
+/** One page of a list, and how many questions the whole list has. */
+export type QuestionPage = {
+  questions: QuestionSummary[];
+  total: number;
+  /** What couldn't be loaded. */
+  missing: string[];
+};
+
+/** Throws an ApiError when the questions themselves can't be loaded. */
 export async function getQuestionList(
   view: QuestionView,
   search: string,
   page: number,
-) {
-  // Without these the page has nothing to show, so errors are left to the caller.
+): Promise<QuestionPage> {
   const { questions, total } =
     view === "all"
       ? await findAll(search, page)
       : await findUnanswered(search, page);
+  return { total, ...(await addDetails(questions)) };
+}
 
-  if (questions.length === 0) return { questions, total, missing: [] };
+export async function getTaggedList(
+  tagId: number,
+  page: number,
+): Promise<QuestionPage> {
+  const [questions, total] = await Promise.all([
+    getTaggedQuestions(tagId, pageRange(page, PAGE_SIZE)),
+    getTaggedCount(tagId),
+  ]);
+  return { total, ...(await addDetails(questions)) };
+}
+
+/** Adds what the other services know about these questions. */
+async function addDetails(questions: Question[]) {
+  if (questions.length === 0) return { questions, missing: [] };
 
   const ids = questions.map((question) => question.id);
   const authorIds = [...new Set(questions.map((q) => q.author_id))];
@@ -60,12 +86,12 @@ export async function getQuestionList(
     !authors && "author names",
   ].filter((name) => name !== false);
 
-  return { questions: summaries, total, missing };
+  return { questions: summaries, missing };
 }
 
 async function findAll(search: string, page: number) {
   const [questions, total] = await Promise.all([
-    getQuestions({ search, limit: PAGE_SIZE, skip: (page - 1) * PAGE_SIZE }),
+    getQuestions({ search, ...pageRange(page, PAGE_SIZE) }),
     getQuestionCount(search),
   ]);
   return { questions, total };

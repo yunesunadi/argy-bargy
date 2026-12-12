@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 import { ApiError } from "@/lib/api/client";
-import { getTags } from "@/lib/api/questions";
+import { getTags } from "@/lib/api/tags";
 
 const MAX_RESULTS = 20;
 
@@ -13,7 +13,7 @@ export async function GET(request: NextRequest) {
   const search = (params.get("search") ?? "").trim().slice(0, 100);
 
   try {
-    const tags = await getTags(search);
+    const tags = await getTags({ search });
     // Best matches first, so typing a tag's full name always finds it.
     const rank = (name: string) => {
       if (name.toLowerCase() === search.toLowerCase()) return 0;

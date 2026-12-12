@@ -9,7 +9,7 @@ class QuestionBase(BaseModel):
 
 
 # The limits apply only to what users send. Responses must still accept older,
-# longer posts, so they stay out of QuestionBase.
+# longer posts and tags, so they stay out of QuestionBase and TagBase.
 class QuestionCreate(QuestionBase):
   title: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=150)]
   body: Annotated[str, StringConstraints(max_length=30000, pattern=r"\S")]
@@ -22,11 +22,14 @@ class TagBase(BaseModel):
   name: str
   description: str
 
+TagDescription = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
+
 class TagCreate(TagBase):
-  pass
+  name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=35)]
+  description: TagDescription
 
 class TagUpdate(BaseModel):
-  description: str
+  description: TagDescription
 
 class TagInfo(BaseModel):
   id: int

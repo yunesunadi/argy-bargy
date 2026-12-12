@@ -1,7 +1,6 @@
 import "server-only";
 import { apiDelete, apiGet, apiPost, apiPut } from "./client";
-
-export type Tag = { id: number; name: string; description: string };
+import type { Tag } from "./tags";
 
 export type Question = {
   id: number;
@@ -24,6 +23,22 @@ export function getQuestions(params: {
 
 export function getQuestionCount(search?: string) {
   return apiGet<number>("question-service", "/questions/count", { search });
+}
+
+/** The questions with one tag, newest first. */
+export function getTaggedQuestions(
+  tagId: number,
+  params: { limit: number; skip: number },
+) {
+  return apiGet<Question[]>(
+    "question-service",
+    `/questions/tagged/${tagId}`,
+    params,
+  );
+}
+
+export function getTaggedCount(tagId: number) {
+  return apiGet<number>("question-service", `/questions/tagged/${tagId}/count`);
 }
 
 export function getQuestion(id: number) {
@@ -58,8 +73,4 @@ export function updateQuestion(
 
 export function removeQuestion(id: number, token: string) {
   return apiDelete("question-service", `/questions/${id}`, token);
-}
-
-export function getTags(search: string) {
-  return apiGet<Tag[]>("question-service", "/tags/", { search });
 }

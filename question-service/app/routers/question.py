@@ -99,13 +99,29 @@ def get_unanswered_questions_count(
   )
 
 @router.get("/tagged/{tag_id}", response_model=List[schemas.Question])
-def get_questions_tagged(tag_id: int, db: Session = Depends(get_db)):
-  questions = db.query(models.Question).filter(models.Question.tags.contains([tag_id])).order_by(models.Question.created_at.desc()).all()
+def get_questions_tagged(
+  tag_id: int,
+  db: Session = Depends(get_db),
+  limit: Optional[int] = None,
+  skip: Optional[int] = None,
+):
+  questions = (
+    db.query(models.Question)
+      .filter(models.Question.tags.contains([tag_id]))
+      .order_by(models.Question.created_at.desc())
+      .limit(limit)
+      .offset(skip)
+      .all()
+  )
 
   for question in questions:
     question.tags = get_tags_for_question(question, db)
 
   return questions
+
+@router.get("/tagged/{tag_id}/count")
+def get_questions_tagged_count(tag_id: int, db: Session = Depends(get_db)):
+  return db.query(models.Question).filter(models.Question.tags.contains([tag_id])).count()
 
 @router.get("/author/{author_id}", response_model=List[schemas.Question])
 def get_questions_by_author(author_id: int, db: Session = Depends(get_db)):

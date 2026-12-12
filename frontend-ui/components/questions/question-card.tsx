@@ -5,18 +5,24 @@ import { excerpt } from "@/lib/excerpt";
 import { formatDate, plural } from "@/lib/format";
 import type { QuestionSummary } from "@/lib/question-list";
 
-export function QuestionCard({ question }: { question: QuestionSummary }) {
+export function QuestionCard({
+  question,
+  titleAs: Title = "h2",
+}: {
+  question: QuestionSummary;
+  titleAs?: "h2" | "h3";
+}) {
   const { id, title, body, tags, author, answers, votes, created_at } = question;
 
   return (
     <article className="flex items-end gap-3">
       <Avatar name={author?.name} className="hidden sm:flex" />
       <div className="min-w-0 flex-1 rounded-card rounded-bl-sm bg-surface px-5 py-4">
-        <h2 className="text-xl leading-tight font-semibold wrap-anywhere">
+        <Title className="text-xl leading-tight font-semibold wrap-anywhere">
           <Link href={`/questions/${id}`} className="hover:underline">
             {title}
           </Link>
-        </h2>
+        </Title>
         <p className="mt-1 mb-2.5 line-clamp-2 wrap-anywhere text-muted">
           {excerpt(body)}
         </p>
