@@ -1,4 +1,4 @@
-from jose import JWTError, jwt
+import jwt
 from cryptography.hazmat.primitives import serialization
 from datetime import datetime, timedelta, timezone
 from . import schemas, database, models
@@ -32,12 +32,12 @@ def create_access_token(data: dict):
 def verify_access_token(token: str, credentials_exception):
 
   try:
-    payload = jwt.decode(token, PUBLIC_KEY, algorithms=[ALGORITHM], issuer=TOKEN_ISSUER)
+    payload = jwt.decode(token, PUBLIC_KEY, algorithms=[ALGORITHM], issuer=TOKEN_ISSUER, options={"require": ["exp"]})
     id = payload.get("user_id")
     if id is None:
       raise credentials_exception
     token_data = schemas.TokenData(id=id)
-  except JWTError:
+  except jwt.InvalidTokenError:
       raise credentials_exception
 
   return token_data

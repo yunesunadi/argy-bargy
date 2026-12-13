@@ -57,7 +57,7 @@ Each backend serves interactive API docs at `/docs` (Swagger UI).
 | Backend framework | FastAPI, Uvicorn, Starlette |
 | Data | PostgreSQL (hosted, SSL required — e.g. Neon), SQLAlchemy 2, Alembic, psycopg2 |
 | Validation / config | Pydantic v2, pydantic-settings, python-dotenv |
-| Auth | python-jose + cryptography (RS256 JWT), passlib + bcrypt (password hashing) |
+| Auth | PyJWT + cryptography (RS256 JWT); pwdlib with Argon2 (password hashing) |
 | Service-to-service | httpx |
 | Frontend | Next.js 16 (App Router), React 19, Tailwind CSS 4, Tiptap (editor), react-markdown, jose (JWT check) |
 | Containers / CI | Docker, Docker Compose, GitHub Actions |

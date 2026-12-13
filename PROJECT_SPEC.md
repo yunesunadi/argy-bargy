@@ -32,7 +32,7 @@ Every table has `id` (integer primary key) and `created_at` / `updated_at` (`TIM
 |---|---|---|
 | `name` | string, not null | |
 | `email` | string, not null, unique | login identifier |
-| `password` | string, not null | bcrypt hash (passlib); never returned by the API |
+| `password` | string, not null | Argon2 hash (pwdlib); never returned by the API |
 | `location`, `position`, `website`, `x`, `github` | string, nullable | profile fields |
 | `about_me` | text, nullable | |
 
