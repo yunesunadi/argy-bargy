@@ -10,8 +10,8 @@ class Answer(Base):
 
   id = Column(Integer, primary_key=True, nullable=False)
   body = Column(Text, nullable=False)
-  question_id = Column(Integer, nullable=False)
-  author_id = Column(Integer, nullable=False)
+  question_id = Column(Integer, nullable=False, index=True)
+  author_id = Column(Integer, nullable=False, index=True)
   created_at = Column(TIMESTAMP(timezone=True), nullable=False, server_default=text('now()'))
   updated_at = Column(TIMESTAMP(timezone=True), nullable=False, server_default=text('now()'), onupdate=text('now()'))
 
@@ -21,6 +21,6 @@ class RightAnswer(Base):
 
   id = Column(Integer, primary_key=True, nullable=False)
   answer_id = Column(Integer, ForeignKey("answers.id", ondelete="CASCADE"), nullable=False, unique=True)
-  user_id = Column(Integer, nullable=False)
+  user_id = Column(Integer, nullable=False, index=True)
   created_at = Column(TIMESTAMP(timezone=True), nullable=False, server_default=text('now()'))
   updated_at = Column(TIMESTAMP(timezone=True), nullable=False, server_default=text('now()'), onupdate=text('now()'))

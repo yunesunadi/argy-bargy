@@ -55,6 +55,8 @@ Every table has `id` (integer primary key) and `created_at` / `updated_at` (`TIM
 | `description` | text, not null | |
 | `user_id` | integer, not null | creator; only the creator can edit the tag |
 
+Indexes on `questions`: `author_id`, `created_at`, and a GIN index on `tags` for finding one tag inside the array.
+
 When a question is returned with expanded tags, the `tags` array is resolved to `{id, name, description}` objects; IDs that match no tag are omitted.
 
 ### answer-service
@@ -73,6 +75,8 @@ When a question is returned with expanded tags, the `tags` array is resolved to 
 |---|---|---|
 | `answer_id` | integer, not null, unique | FK `answers.id` `ON DELETE CASCADE` |
 | `user_id` | integer, not null | the user who accepted it (the question's author at the time) |
+
+Indexes: `answers.question_id`, `answers.author_id` and `right_answers.user_id`.
 
 A question has at most one `right_answers` row across its answers; this is enforced by `POST /right_answers/`, not by a constraint.
 
@@ -106,6 +110,8 @@ Unique constraint `uq_votes_entity_entity_id_user_id` on (`entity`, `entity_id`,
 | `user_id` | integer, not null | |
 
 Unique constraint `uq_bookmarks_question_id_user_id` on (`question_id`, `user_id`).
+
+Indexes: `comments` (`entity`, `entity_id`), `comments.author_id`, `votes.user_id` and `bookmarks.user_id`. Lookups of votes by post and bookmarks by question use the unique constraints, which are indexes too.
 
 The migrations create `entity` and `type` as string columns; the ORM maps them to the `EntityType` / `VoteType` Python enums. Migration `a351169f596d` adds both unique constraints after deleting existing duplicate votes and bookmarks, keeping the oldest row of each group.
 
