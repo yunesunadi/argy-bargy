@@ -1,7 +1,8 @@
 from fastapi import FastAPI, Response, status, HTTPException, Depends, APIRouter
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from typing import List, Optional
-from sqlalchemy import func
+from sqlalchemy import func, select
 from .. import models, schemas
 from ..database import get_db
 from ..oauth2 import get_current_user_id
@@ -39,15 +40,21 @@ def get_tags_count(
 
 @router.post("/", status_code=status.HTTP_201_CREATED, response_model=schemas.Tag)
 def create_tag(tag: schemas.TagCreate, db: Session = Depends(get_db), user_id: int = Depends(get_current_user_id)):
+  name_taken = HTTPException(status_code=status.HTTP_409_CONFLICT, detail="A tag with this name already exists")
+
   taken = db.query(models.Tag.id).filter(func.lower(models.Tag.name) == func.lower(tag.name)).first()
 
   if taken:
-    raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="A tag with this name already exists")
+    raise name_taken
 
   new_tag = models.Tag(user_id=user_id, **tag.model_dump())
 
   db.add(new_tag)
-  db.commit()
+  try:
+    db.commit()
+  except IntegrityError: # someone else created it just now
+    db.rollback()
+    raise name_taken
   db.refresh(new_tag)
 
   return new_tag
@@ -79,6 +86,14 @@ def update_tag(id: int, updated_tag: schemas.TagUpdate, db: Session = Depends(ge
   db.commit()
 
   return tag_query.first()
+
+def ensure_tags_exist(tag_ids: List[int], db: Session) -> None:
+  """Reject questions with tags that don't exist. Tags are never deleted, so checking once is enough."""
+  found = db.scalars(select(models.Tag.id).where(models.Tag.id.in_(tag_ids))).all()
+  missing = sorted(set(tag_ids) - set(found))
+
+  if missing:
+    raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=f"Tags {missing} do not exist")
 
 def expand_tags(questions: List[models.Question], db: Session) -> None:
   """Replaces the tag IDs of each question with the tags. One query, however many questions."""

@@ -7,7 +7,7 @@ from ..database import get_db
 from ..oauth2 import get_current_user_id
 from ..clients.answer_client import fetch_answered_question_ids
 from ..clients.cleanup_client import cleanup_question_data
-from ..routers.tag import expand_tags
+from ..routers.tag import ensure_tags_exist, expand_tags
 
 router = APIRouter(prefix="/questions", tags=['Questions'])
 
@@ -154,6 +154,8 @@ def get_question(id: int, db: Session = Depends(get_db)):
 
 @router.post("/", status_code=status.HTTP_201_CREATED, response_model=schemas.QuestionResponse)
 def create_question(question: schemas.QuestionCreate, db: Session = Depends(get_db), author_id: int = Depends(get_current_user_id)):
+  ensure_tags_exist(question.tags, db)
+
   new_question = models.Question(author_id=author_id, **question.model_dump())
 
   db.add(new_question)
@@ -173,6 +175,8 @@ def update_question(id: int, updated_question: schemas.QuestionUpdate, db: Sessi
 
   if question.author_id != author_id:
     raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="You are not the author of this question")
+
+  ensure_tags_exist(updated_question.tags, db)
 
   question_query.update(updated_question.model_dump(), synchronize_session=False)
 

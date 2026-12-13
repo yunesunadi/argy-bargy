@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Index, Integer, Text
+from sqlalchemy import Column, Index, Integer, Text, func
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.sql.expression import text
 from sqlalchemy.sql.sqltypes import TIMESTAMP
@@ -28,3 +28,6 @@ class Tag(Base):
   user_id = Column(Integer, nullable=False)
   created_at = Column(TIMESTAMP(timezone=True), nullable=False, server_default=text('now()'))
   updated_at = Column(TIMESTAMP(timezone=True), nullable=False, server_default=text('now()'), onupdate=text('now()'))
+
+# On the lowercase name, so "Python" and "python" can't both exist.
+Index("uq_tags_lower_name", func.lower(Tag.name), unique=True)

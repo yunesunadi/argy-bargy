@@ -44,14 +44,14 @@ Every table has `id` (integer primary key) and `created_at` / `updated_at` (`TIM
 |---|---|---|
 | `title` | text, not null | |
 | `body` | text, not null | Markdown |
-| `tags` | `ARRAY(Integer)`, not null | tag IDs; not validated against `tags` |
+| `tags` | `ARRAY(Integer)`, not null | tag IDs; checked against `tags` by the API when a question is saved, not by the database |
 | `author_id` | integer, not null | user ID from the JWT |
 
 `tags`:
 
 | Column | Type | Notes |
 |---|---|---|
-| `name` | text, not null | not unique; immutable via the API |
+| `name` | text, not null | unique ignoring upper and lower case (unique index `uq_tags_lower_name` on `lower(name)`); immutable via the API |
 | `description` | text, not null | |
 | `user_id` | integer, not null | creator; only the creator can edit the tag |
 
@@ -214,8 +214,8 @@ Request and response bodies are JSON unless stated otherwise. "Auth" means a Bea
 | GET | `/questions/count_by_author_ids` | no | query `author_ids` | `{author_id: count}` for every requested ID | 200; 400 if empty |
 | GET | `/questions/author/{author_id}` | no | | `Question[]`, newest first | 200 |
 | GET | `/questions/{id}` | no | | `Question` | 200; 404 |
-| POST | `/questions/` | yes | `{title, body, tags: int[]}`: title 1 to 150 characters, body 1 to 30,000, 1 to 4 tags | `QuestionResponse` | 201; 422 outside the limits |
-| PUT | `/questions/{id}` | yes | Same as `POST` (full replace) | `QuestionResponse` | 200; 422 outside the limits; 404; 403 not the author |
+| POST | `/questions/` | yes | `{title, body, tags: int[]}`: title 1 to 150 characters, body 1 to 30,000, 1 to 4 tags | `QuestionResponse` | 201; 422 outside the limits or if a tag doesn't exist |
+| PUT | `/questions/{id}` | yes | Same as `POST` (full replace) | `QuestionResponse` | 200; 422 outside the limits or if a tag doesn't exist; 404; 403 not the author |
 | DELETE | `/questions/{id}` | yes | | none | 204; 404; 403 not the author. Schedules delete cleanup |
 | GET | `/tags/` | no | query `limit`, `skip`, `search` (name) | `Tag[]`, newest first | 200 |
 | GET | `/tags/count` | no | query `search` (name) | integer | 200 |
@@ -227,7 +227,7 @@ Request and response bodies are JSON unless stated otherwise. "Auth" means a Bea
 - `QuestionResponse`: same, but `tags` is the raw `int[]`.
 - `Tag`: `{id, name, description, user_id, created_at, updated_at}`.
 - Both `/questions/unanswered` endpoints ask answer-service for `/answers/question_ids_list` on every request and leave those questions out (`clients/answer_client.py`).
-- Tags cannot be deleted, and a tag's name cannot be changed. The name check is in the code, not a unique index, so two identical requests at the same moment could both succeed.
+- Tags cannot be deleted, and a tag's name cannot be changed.
 
 ### answer-service
 
@@ -281,7 +281,7 @@ Request and response bodies are JSON unless stated otherwise. "Auth" means a Bea
 - `Vote`: `{id, entity, entity_id, type, user_id, created_at, updated_at}`.
 - `Bookmark`: `{id, question_id, user_id, created_at, updated_at}`.
 - Votes cannot be updated. Changing a vote means deleting it and creating a new one.
-- Duplicate votes and bookmarks are rejected with `409` by a pre-check and, under concurrency, by mapping the unique-constraint `IntegrityError` to `409`.
+- Duplicate votes, bookmarks and tag names are rejected with `409` by a pre-check and, under concurrency, by mapping the `IntegrityError` from the unique constraint or index to `409`.
 
 ## Frontend
 
