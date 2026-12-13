@@ -1,6 +1,6 @@
 # PROJECT_SPEC.md
 
-This file describes how Argy-Bargy currently works. It records implemented behavior only, verified against the code (frontend, configuration and deployment as of 2026-12-12; backends as of 2026-11-29 plus later changes). It is not a roadmap.
+This file describes how Argy-Bargy currently works. It records implemented behavior only, verified against the code (as of 2026-12-13). It is not a roadmap.
 
 ## Overview
 
@@ -280,18 +280,18 @@ Request and response bodies are JSON unless stated otherwise. "Auth" means a Bea
 - `Comment`: `{id, body, entity, entity_id, author_id, created_at, updated_at}`.
 - `Vote`: `{id, entity, entity_id, type, user_id, created_at, updated_at}`.
 - `Bookmark`: `{id, question_id, user_id, created_at, updated_at}`.
-- Votes cannot be updated. Changing a vote means deleting it and creating a new one.
+- Only a vote's `type` can be changed. Voting on something else means creating another vote.
 - Duplicate votes, bookmarks and tag names are rejected with `409` by a pre-check and, under concurrency, by mapping the `IntegrityError` from the unique constraint or index to `409`.
 
 ## Frontend
 
 **The frontend is the aggregator.** It has no database. Each page asks several backends and combines the results, using the batch endpoints above (e.g. a question page combines question-service data with answers, votes, bookmarks, comments and author names). Only the Next.js server calls the backends; browser code never sees their addresses or the JWT.
 
-**HTTP client.** `lib/api/client.ts` makes every request, with a 5 s timeout. The other `lib/api/` modules wrap the endpoints. A failed request throws an `ApiError` with the HTTP status, or `null` when the service can't be reached. The frontend does not call `PUT /comments/{id}` or `GET /comments/{id}` (there is no comment editing), nor `/questions/unanswered` and its count.
+**HTTP client.** `lib/api/client.ts` makes every request, with a 5 s timeout. The other `lib/api/` modules wrap the endpoints. A failed request throws an `ApiError` with the HTTP status, or `null` when the service can't be reached. The frontend does not call `PUT /comments/{id}` or `GET /comments/{id}` (there is no comment editing), `GET /answers/{id}`, or `GET /answers/question_ids_list`, which question-service uses.
 
 **Caching.** `apiGetShared()` caches an answer for every visitor, in one of three groups: `questions`, `tags` and `users` (public data only). An answer is refreshed after 60 s and dropped after 300 s; a failure is forgotten after about 2 s. A Server Action that changes one of these empties its group, so the change shows at once. Changes made outside the frontend can take a minute or more to show. Everything else, including anything fetched with a token, is asked for on every request. The cache is in memory, one per running frontend.
 
-**Session.** Login and registration store the JWT in an `access_token` cookie: `httpOnly`, `SameSite=Lax`, `Secure` in production, expiring with the token. `lib/session.ts` checks the signature, expiry and issuer locally with `jose`. Logging out is a button that deletes the cookie. After login the visitor returns to the page in `?next=`, which must be a page of this site.
+**Session.** Login and registration store the JWT in an `access_token` cookie: `httpOnly`, `SameSite=Lax`, `Secure` in production, expiring with the token. `lib/session.ts` checks the signature, expiry and issuer locally with `jose`. Logging out is a button that deletes the cookie. After login the visitor returns to the page in `?next=`, which must be a page of this site. `/login` and `/register` send someone who is already logged in straight there.
 
 **Conventions.**
 - Pages are Server Components. Parts that read from a backend or the cookie are inside `<Suspense>`, so they appear as soon as they are ready.
@@ -299,7 +299,7 @@ Request and response bodies are JSON unless stated otherwise. "Auth" means a Bea
 - If the main data of a page can't be loaded, the page says so. If only a detail is missing (votes, author names, ...), the rest is shown with a note.
 - A page that needs a login redirects to `/login?next=...&required=1`. Editing someone else's question or tag shows a message instead of the form.
 - Question and answer bodies are Markdown, shown only through `components/post-body.tsx`, which allows a fixed set of elements and no raw HTML or images. Comments and "about me" are plain text.
-- Lists take `page` (from 1) and, where noted, `search` from the address. Question, answer and comment lists show 5 per page; tags and users show 12.
+- Lists take `page` (from 1) and, where noted, `search` from the address. Question lists and the profile tabs show 5 per page; tags and users show 12. A question's own page shows all its answers and comments.
 
 ### Pages
 
@@ -308,7 +308,7 @@ Request and response bodies are JSON unless stated otherwise. "Auth" means a Bea
 | `/` | no | Redirects to `/questions` |
 | `/questions` | no | Question list with `search`; answer and vote stats and author names |
 | `/questions/unanswered` | no | Questions that have no answers, with `search`; not cached, so an answer takes a question off the list at once |
-| `/questions/{id}` | no | Question with tags, votes, bookmarks and comments; answers with votes, comments and accepted state, the accepted one first and then by score; the visitor's own votes and bookmark when logged in. Commenting, answering, voting, bookmarking, accepting, and editing or deleting answers happen here |
+| `/questions/{id}` | no | Question with tags, votes, bookmarks and comments; answers with votes, comments and accepted state, the accepted one first and then by score; the visitor's own votes and bookmark when logged in. Commenting, answering, voting, bookmarking, accepting, editing answers, and deleting questions, answers or comments happen here |
 | `/questions/ask` | yes | Form with title, body and 1 to 4 tags; then opens the new question |
 | `/questions/{id}/edit` | yes | Same form, author only |
 | `/tags` | no | Tag list with `search` |

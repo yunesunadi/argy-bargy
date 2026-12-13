@@ -39,9 +39,10 @@ Each backend serves interactive API docs at `/docs` (Swagger UI).
 - **RS256 JWT auth.** Only `user-service` issues tokens (payload `{"user_id": ..., "iss": "argy-bargy-user-service"}`), signed with an RSA private key that only it holds. All other services and the frontend verify tokens locally with the matching public key, so none of them can mint a token, even if compromised.
 - **Synchronous inter-service calls (httpx).** Backends trust the JWT for identity and do not call `user-service` on writes. Creates check that the parent question or answer exists in its owning service. The other backend-to-backend calls are:
   - `answer-service` → `question-service`: on accepting an answer, to check that the caller wrote the question.
+  - `question-service` → `answer-service`: on listing unanswered questions, to learn which questions have answers.
   - `question-service` → `answer-service` and `interaction-service`: after a question is deleted, to remove its answers, comments, votes and bookmarks.
   - `answer-service` → `interaction-service`: after answers are deleted, to remove their comments and votes.
-  - `interaction-service` → `question-service` and `answer-service`: before that cleanup, to confirm the question or answers are really gone.
+  - `answer-service` → `question-service`, and `interaction-service` → `question-service` and `answer-service`: before that cleanup, to confirm the question or answers are really gone.
 - **Delete cleanup is best effort.** It runs in the background after the delete succeeds. If a service is down at that moment, the cleanup is skipped and a warning is logged; it is not retried. The cleanup endpoints (`DELETE /answers/cleanup/by_question/{id}`, `DELETE /cleanup/questions/{id}`, `DELETE /cleanup/answers?ids=...`) need no token: each refuses with `409` unless the parent question or answer no longer exists, so all a caller can remove is leftover data.
 - **Accepted answers.** Only a question's author can accept an answer, and a question has at most one accepted answer: accepting another one moves the mark.
 - **One vote and one bookmark per user.** Unique constraints in `interaction-service` allow one vote per user on each question or answer and one bookmark per user on each question; a duplicate returns `409`.
@@ -55,7 +56,7 @@ Each backend serves interactive API docs at `/docs` (Swagger UI).
 |---|---|
 | Language / runtime | Python 3.12 (backends), Node.js 22 and TypeScript (frontend) |
 | Backend framework | FastAPI, Uvicorn, Starlette |
-| Data | PostgreSQL (hosted, SSL required — e.g. Neon), SQLAlchemy 2, Alembic, psycopg2 |
+| Data | PostgreSQL (hosted, such as Neon, or local), SQLAlchemy 2, Alembic, psycopg2 |
 | Validation / config | Pydantic v2, pydantic-settings, python-dotenv |
 | Auth | PyJWT + cryptography (RS256 JWT); pwdlib with Argon2 (password hashing) |
 | Service-to-service | httpx |
@@ -119,7 +120,7 @@ Put the private key in `user-service`'s `.env` / `.env.dev` and the public key i
 
 In production, set the same variables in your hosting platform's secret store. Only user-service should ever get the private key.
 
-Base URLs default to `http://127.0.0.1:800x` when omitted, which suits local runs. Inside Docker Compose, point them at the container names on the internal port instead, e.g. `USER_SERVICE_BASE_URL=http://user-service:8000`. If a base URL is wrong, most features still work, but accepting an answer fails and delete cleanup is skipped with a logged warning.
+Base URLs default to `http://127.0.0.1:800x` when omitted, which suits local runs. Inside Docker Compose, point them at the container names on the internal port instead, e.g. `USER_SERVICE_BASE_URL=http://user-service:8000`. If a backend's base URL for another service is wrong, the features that need that service fail: answering, commenting, voting, bookmarking, accepting an answer and the unanswered list. Delete cleanup is skipped with a logged warning.
 
 ### 2. Run the database migrations
 
@@ -136,7 +137,7 @@ This migrates the database configured in that directory's `.env`. To migrate the
 docker compose -f docker-compose-dev.yml exec interaction-service alembic upgrade head
 ```
 
-> **Note:** the `interaction-service` migration `a351169f596d` adds the one-vote / one-bookmark unique constraints. It first **deletes existing duplicate votes and bookmarks**, keeping the oldest of each. Back up the database first if you need those rows.
+> **Note:** the `interaction-service` migration `a351169f596d` adds the one-vote / one-bookmark unique constraints. It first **deletes existing duplicate votes and bookmarks**, keeping the oldest of each. Back up the database first if you need those rows. The `question-service` migration `2c824203deb8` makes tag names unique, ignoring upper and lower case. It **fails without changing anything** if two tags already share a name; rename one first.
 
 ### 3a. Run everything with Docker Compose
 
@@ -233,7 +234,9 @@ Every backend service follows the same layout:
     ├── database.py         # SQLAlchemy engine and session
     ├── models.py           # ORM models
     ├── schemas.py          # Pydantic request/response models
-    ├── oauth2.py           # JWT handling (get_current_user_id)
+    ├── oauth2.py           # JWT handling (get_current_user_id; get_current_user in user-service)
+    ├── enums.py            # Entity and vote types (only in interaction-service)
+    ├── utils.py            # Password hashing (only in user-service)
     ├── routers/            # API endpoints
     └── clients/            # httpx clients for other services (not in user-service)
 ```
