@@ -42,7 +42,7 @@ Every table has `id` (integer primary key) and `created_at` / `updated_at` (`TIM
 
 | Column | Type | Notes |
 |---|---|---|
-| `title` | text, not null | |
+| `title` | string, not null | |
 | `body` | text, not null | Markdown |
 | `tags` | `ARRAY(Integer)`, not null | tag IDs; checked against `tags` by the API when a question is saved, not by the database |
 | `author_id` | integer, not null | user ID from the JWT |
@@ -51,7 +51,7 @@ Every table has `id` (integer primary key) and `created_at` / `updated_at` (`TIM
 
 | Column | Type | Notes |
 |---|---|---|
-| `name` | text, not null | unique ignoring upper and lower case (unique index `uq_tags_lower_name` on `lower(name)`); immutable via the API |
+| `name` | string, not null | unique ignoring upper and lower case (unique index `uq_tags_lower_name` on `lower(name)`); immutable via the API |
 | `description` | text, not null | |
 | `user_id` | integer, not null | creator; only the creator can edit the tag |
 
@@ -113,7 +113,7 @@ Unique constraint `uq_bookmarks_question_id_user_id` on (`question_id`, `user_id
 
 Indexes: `comments` (`entity`, `entity_id`), `comments.author_id`, `votes.user_id` and `bookmarks.user_id`. Lookups of votes by post and bookmarks by question use the unique constraints, which are indexes too.
 
-The migrations create `entity` and `type` as string columns; the ORM maps them to the `EntityType` / `VoteType` Python enums. Migration `a351169f596d` adds both unique constraints after deleting existing duplicate votes and bookmarks, keeping the oldest row of each group.
+`entity` and `type` are plain string columns that hold the enum names in upper case (`QUESTION`, `UP`). The ORM maps them to the `EntityType` / `VoteType` Python enums (`native_enum=False`), and the API uses the lowercase values. Migration `a351169f596d` adds both unique constraints after deleting existing duplicate votes and bookmarks, keeping the oldest row of each group.
 
 ## Authentication
 
