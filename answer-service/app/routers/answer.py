@@ -1,5 +1,5 @@
 from fastapi import BackgroundTasks, Response, status, HTTPException, Depends, APIRouter, Query
-from sqlalchemy import func
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 from typing import List, Optional, Dict
 from .. import models, schemas
@@ -41,22 +41,27 @@ def get_answers_stats_by_question_ids(
   if len(question_ids) == 0:
     raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="question ids are required")
 
-  answers = db.query(models.Answer).filter(models.Answer.question_id.in_(question_ids)).all()
-  right_answers = db.query(models.RightAnswer).all()
+  # An answer is accepted at most once, so the join doesn't count any answer twice.
+  rows = (
+    db.query(models.Answer.question_id, func.count(models.Answer.id), func.count(models.RightAnswer.id))
+      .outerjoin(models.RightAnswer, models.RightAnswer.answer_id == models.Answer.id)
+      .filter(models.Answer.question_id.in_(question_ids))
+      .group_by(models.Answer.question_id)
+      .all()
+  )
 
-  response = {
-    question_id: schemas.AnswerInfo(
-      answers_count=len([answer for answer in answers if answer.question_id == question_id]),
-      has_right_answer=len([right_answer for answer in answers if answer.question_id == question_id for right_answer in right_answers if right_answer.answer_id == answer.id]) > 0
-    ) for question_id in question_ids
-  }
+  # Questions without answers have no row, so start every question at 0.
+  stats = {question_id: schemas.AnswerInfo(answers_count=0, has_right_answer=False) for question_id in question_ids}
 
-  return response
+  for question_id, answers_count, accepted_count in rows:
+    stats[question_id] = schemas.AnswerInfo(answers_count=answers_count, has_right_answer=accepted_count > 0)
+
+  return stats
 
 @router.get("/question_ids_list", response_model=List[int])
 def get_question_ids_list(db: Session = Depends(get_db)):
-  answers = db.query(models.Answer).all()
-  return [answer.question_id for answer in answers]
+  """Each question that has an answer, once."""
+  return db.scalars(select(models.Answer.question_id).distinct()).all()
 
 @router.get("/by_ids", response_model=List[schemas.Answer])
 def get_answers_by_ids(

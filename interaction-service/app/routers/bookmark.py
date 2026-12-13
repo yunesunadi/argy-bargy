@@ -1,4 +1,5 @@
 from fastapi import Response, status, HTTPException, Depends, APIRouter, Query
+from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from typing import List, Optional, Dict
@@ -16,15 +17,16 @@ def get_bookmarks_stats_by_question_ids(question_ids: List[int] = Query(default=
   if len(question_ids) == 0:
     raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="question ids are required")
 
-  bookmarks = db.query(models.Bookmark).filter(models.Bookmark.question_id.in_(question_ids)).all()
+  rows = (
+    db.query(models.Bookmark.question_id, func.count(models.Bookmark.id))
+      .filter(models.Bookmark.question_id.in_(question_ids))
+      .group_by(models.Bookmark.question_id)
+      .all()
+  )
+  counts = {question_id: count for question_id, count in rows}
 
-  response = {
-    question_id: schemas.BookmarkInfo(
-      bookmarks_count=len([bookmark for bookmark in bookmarks if bookmark.question_id == question_id])
-    ) for question_id in question_ids
-  }
-
-  return response
+  # Questions without bookmarks have no row, so they count as 0.
+  return {question_id: schemas.BookmarkInfo(bookmarks_count=counts.get(question_id, 0)) for question_id in question_ids}
 
 @router.get("/question_and_user_id", response_model=Optional[schemas.Bookmark])
 def get_bookmark_by_question_and_user_id(question_id: int, user_id: int, db: Session = Depends(get_db)):

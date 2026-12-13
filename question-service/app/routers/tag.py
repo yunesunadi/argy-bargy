@@ -80,21 +80,18 @@ def update_tag(id: int, updated_tag: schemas.TagUpdate, db: Session = Depends(ge
 
   return tag_query.first()
 
-def get_tags_for_question(question: models.Question, db: Session) -> List[schemas.TagInfo]:
-  ids = list(question.tags) if question.tags is not None else []
+def expand_tags(questions: List[models.Question], db: Session) -> None:
+  """Replaces the tag IDs of each question with the tags. One query, however many questions."""
+  ids = {tag_id for question in questions for tag_id in question.tags}
 
   if not ids:
-    return []
-  
-  tags = db.query(models.Tag).filter(models.Tag.id.in_(ids)).all()
+    return
 
-  result = []
-  
-  for tag in tags:
-    result.append(schemas.TagInfo(
-      id=tag.id,
-      name=tag.name,
-      description=tag.description,
-    ))
-  
-  return result
+  tags = {
+    tag.id: schemas.TagInfo(id=tag.id, name=tag.name, description=tag.description)
+    for tag in db.query(models.Tag).filter(models.Tag.id.in_(ids)).all()
+  }
+
+  for question in questions:
+    # IDs that match no tag are left out.
+    question.tags = [tags[tag_id] for tag_id in sorted(set(question.tags)) if tag_id in tags]

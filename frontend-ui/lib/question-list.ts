@@ -1,9 +1,5 @@
 import "server-only";
-import {
-  type AnswerStats,
-  getAnsweredQuestionIds,
-  getAnswerStats,
-} from "./api/answers";
+import { type AnswerStats, getAnswerStats } from "./api/answers";
 import { getVoteStats, type VoteStats } from "./api/interactions";
 import { optional } from "./api/optional";
 import {
@@ -13,6 +9,8 @@ import {
   getQuestionsByIds,
   getTaggedCount,
   getTaggedQuestions,
+  getUnansweredCount,
+  getUnansweredQuestions,
   type Question,
 } from "./api/questions";
 import { type Author, getAuthors } from "./api/users";
@@ -117,16 +115,9 @@ async function findAll(search: string, page: number) {
 }
 
 async function findUnanswered(search: string, page: number) {
-  // Questions and answers live in different services, so neither one can
-  // answer this alone. We fetch both and compare them here.
-  const [questions, answeredIds] = await Promise.all([
-    getQuestions({ search }),
-    getAnsweredQuestionIds(),
+  const [questions, total] = await Promise.all([
+    getUnansweredQuestions({ search, ...pageRange(page, PAGE_SIZE) }),
+    getUnansweredCount(search),
   ]);
-  const answered = new Set(answeredIds);
-  const unanswered = questions.filter((question) => !answered.has(question.id));
-  return {
-    questions: slicePage(unanswered, page, PAGE_SIZE),
-    total: unanswered.length,
-  };
+  return { questions, total };
 }

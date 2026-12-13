@@ -5,8 +5,9 @@ from typing import Dict, List, Optional
 from .. import models, schemas
 from ..database import get_db
 from ..oauth2 import get_current_user_id
+from ..clients.answer_client import fetch_answered_question_ids
 from ..clients.cleanup_client import cleanup_question_data
-from ..routers.tag import get_tags_for_question
+from ..routers.tag import expand_tags
 
 router = APIRouter(prefix="/questions", tags=['Questions'])
 
@@ -26,8 +27,7 @@ def get_questions(
       .all()
   )
 
-  for question in questions:
-    question.tags = get_tags_for_question(question, db)
+  expand_tags(questions, db)
 
   return questions
 
@@ -52,34 +52,29 @@ def get_questions_by_ids(
 
   questions = db.query(models.Question).filter(models.Question.id.in_(ids)).all()
 
-  for question in questions:
-    question.tags = get_tags_for_question(question, db)
+  expand_tags(questions, db)
 
   return questions
 
 @router.get("/unanswered", response_model=List[schemas.Question])
 def get_unanswered_questions(
-  db: Session = Depends(get_db), 
-  limit: Optional[int] = None, 
-  skip: Optional[int] = None, 
+  db: Session = Depends(get_db),
+  limit: Optional[int] = None,
+  skip: Optional[int] = None,
   search: Optional[str] = "",
-  ids: List[int] = Query(default=[])
+  answered_ids: List[int] = Depends(fetch_answered_question_ids),
 ):
-  if len(ids) == 0:
-    raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="ids are required")
-
   questions = (
     db.query(models.Question)
       .filter(models.Question.title.ilike(f"%{search}%"))
-      .filter(models.Question.id.in_(ids))
+      .filter(models.Question.id.not_in(answered_ids))
       .order_by(models.Question.created_at.desc())
       .limit(limit)
       .offset(skip)
       .all()
   )
 
-  for question in questions:
-    question.tags = get_tags_for_question(question, db)
+  expand_tags(questions, db)
 
   return questions
 
@@ -87,15 +82,12 @@ def get_unanswered_questions(
 def get_unanswered_questions_count(
   db: Session = Depends(get_db),
   search: Optional[str] = "",
-  ids: List[int] = Query(default=[]),
+  answered_ids: List[int] = Depends(fetch_answered_question_ids),
 ):
-  if len(ids) == 0:
-    raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="ids are required")
-
   return (
     db.query(models.Question)
       .filter(models.Question.title.ilike(f"%{search}%"))
-      .filter(models.Question.id.in_(ids))
+      .filter(models.Question.id.not_in(answered_ids))
       .count()
   )
 
@@ -115,8 +107,7 @@ def get_questions_tagged(
       .all()
   )
 
-  for question in questions:
-    question.tags = get_tags_for_question(question, db)
+  expand_tags(questions, db)
 
   return questions
 
@@ -146,8 +137,7 @@ def get_questions_count_by_author_ids(
 def get_questions_by_author(author_id: int, db: Session = Depends(get_db)):
   questions = db.query(models.Question).filter(models.Question.author_id == author_id).order_by(models.Question.created_at.desc()).all()
   
-  for question in questions:
-    question.tags = get_tags_for_question(question, db)
+  expand_tags(questions, db)
 
   return questions
 
@@ -158,7 +148,7 @@ def get_question(id: int, db: Session = Depends(get_db)):
   if not question:
     raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"question with id: {id} was not found")
 
-  question.tags = get_tags_for_question(question, db)
+  expand_tags([question], db)
 
   return question
 

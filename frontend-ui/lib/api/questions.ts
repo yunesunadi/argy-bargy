@@ -1,5 +1,5 @@
 import "server-only";
-import { apiDelete, apiGetShared, apiPost, apiPut } from "./client";
+import { apiDelete, apiGet, apiGetShared, apiPost, apiPut } from "./client";
 import type { Tag } from "./tags";
 
 export type Question = {
@@ -23,6 +23,24 @@ export function getQuestions(params: {
 
 export function getQuestionCount(search?: string) {
   return apiGetShared<number>("questions", "/questions/count", { search });
+}
+
+/**
+ * Newest first. Not cached: a new answer takes a question off this list, and
+ * answers don't empty the cache.
+ */
+export function getUnansweredQuestions(params: {
+  search: string;
+  limit: number;
+  skip: number;
+}) {
+  return apiGet<Question[]>("question-service", "/questions/unanswered", params);
+}
+
+export function getUnansweredCount(search: string) {
+  return apiGet<number>("question-service", "/questions/unanswered/count", {
+    search,
+  });
 }
 
 /** The questions with one tag, newest first. */

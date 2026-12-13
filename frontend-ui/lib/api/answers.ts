@@ -11,11 +11,6 @@ export function getAnswerStats(questionIds: number[]) {
   );
 }
 
-/** The question ID of every answer, so an ID can appear more than once. */
-export function getAnsweredQuestionIds() {
-  return apiGet<number[]>("answer-service", "/answers/question_ids_list");
-}
-
 export type Answer = {
   id: number;
   body: string;

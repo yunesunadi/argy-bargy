@@ -133,9 +133,13 @@ In the backends, `USER_SERVICE_BASE_URL` is used only as the Swagger `tokenUrl` 
 
 ## Inter-service communication
 
-**All inter-service calls are synchronous httpx requests.** Backends create a short-lived `httpx.Client` per call (5 s timeout for existence checks, 10 s for cleanup). Backends never call user-service on writes, so a user-service outage does not block creating or changing content.
+**All inter-service calls are synchronous httpx requests.** Backends create a short-lived `httpx.Client` per call (5 s timeout for reads, 10 s for cleanup). Backends never call user-service on writes, so a user-service outage does not block creating or changing content.
 
 **Error translation for existence checks.** A connection failure becomes `503`; a `404` from the owning service means "does not exist"; any other non-2xx status becomes `502`.
+
+### Unanswered questions
+
+`GET /questions/unanswered` and its `/count` (question-service) load the answered question IDs with `GET {answer_service}/answers/question_ids_list` (`question-service/app/clients/answer_client.py`) and exclude them in their own query. Without those IDs the list can't be right, so a failure returns `503` or `502` instead of a guess.
 
 ### Parent existence checks on create
 
@@ -197,8 +201,8 @@ Request and response bodies are JSON unless stated otherwise. "Auth" means a Bea
 | GET | `/questions/` | no | query `limit`, `skip`, `search` (title) | `Question[]`, newest first | 200 |
 | GET | `/questions/count` | no | query `search` (title) | integer | 200 |
 | GET | `/questions/by_ids` | no | query `ids` | `Question[]` | 200; 400 if `ids` empty |
-| GET | `/questions/unanswered` | no | query `ids`, `limit`, `skip`, `search` | `Question[]` among `ids`, newest first | 200; 400 if `ids` empty |
-| GET | `/questions/unanswered/count` | no | query `ids`, `search` | integer | 200; 400 if `ids` empty |
+| GET | `/questions/unanswered` | no | query `limit`, `skip`, `search` | `Question[]` without answers, newest first | 200; 503 answer-service unreachable; 502 answer-service error |
+| GET | `/questions/unanswered/count` | no | query `search` | integer | 200; 503 and 502 as above |
 | GET | `/questions/tagged/{tag_id}` | no | query `limit`, `skip` | `Question[]` whose `tags` contain `tag_id`, newest first | 200 |
 | GET | `/questions/tagged/{tag_id}/count` | no | | integer | 200 |
 | GET | `/questions/count_by_author_ids` | no | query `author_ids` | `{author_id: count}` for every requested ID | 200; 400 if empty |
@@ -216,7 +220,7 @@ Request and response bodies are JSON unless stated otherwise. "Auth" means a Bea
 - `Question`: `{id, title, body, author_id, tags: [{id, name, description}], created_at, updated_at}`.
 - `QuestionResponse`: same, but `tags` is the raw `int[]`.
 - `Tag`: `{id, name, description, user_id, created_at, updated_at}`.
-- "Unanswered" is decided by the caller: `/questions/unanswered` only filters, searches and paginates within the supplied `ids`.
+- Both `/questions/unanswered` endpoints ask answer-service for `/answers/question_ids_list` on every request and leave those questions out (`clients/answer_client.py`).
 - Tags cannot be deleted, and a tag's name cannot be changed. The name check is in the code, not a unique index, so two identical requests at the same moment could both succeed.
 
 ### answer-service
@@ -225,7 +229,7 @@ Request and response bodies are JSON unless stated otherwise. "Auth" means a Bea
 |---|---|---|---|---|---|
 | GET | `/answers/` | no | query `question_id` (required), `limit`, `skip`, `search` (body) | `Answer[]`, newest first | 200; 400 if `question_id` missing |
 | GET | `/answers/stats_by_question_ids` | no | query `question_ids` | `{question_id: {answers_count, has_right_answer}}` for every requested ID | 200; 400 if empty |
-| GET | `/answers/question_ids_list` | no | | `int[]`: the `question_id` of every answer (one entry per answer) | 200 |
+| GET | `/answers/question_ids_list` | no | | `int[]`: the ID of every question that has an answer, each once, in no particular order | 200 |
 | GET | `/answers/by_ids` | no | query `ids` | `Answer[]` | 200; 400 if `ids` empty |
 | GET | `/answers/count_by_author_ids` | no | query `author_ids` | `{author_id: count}` for every requested ID | 200; 400 if empty |
 | GET | `/answers/author/{author_id}` | no | | `Answer[]`, newest first | 200 |
@@ -297,7 +301,7 @@ Request and response bodies are JSON unless stated otherwise. "Auth" means a Bea
 |---|---|---|
 | `/` | no | Redirects to `/questions` |
 | `/questions` | no | Question list with `search`; answer and vote stats and author names |
-| `/questions/unanswered` | no | Questions that have no answers, with `search`; all matching questions minus `/answers/question_ids_list` |
+| `/questions/unanswered` | no | Questions that have no answers, with `search`; not cached, so an answer takes a question off the list at once |
 | `/questions/{id}` | no | Question with tags, votes, bookmarks and comments; answers with votes, comments and accepted state, the accepted one first and then by score; the visitor's own votes and bookmark when logged in. Commenting, answering, voting, bookmarking, accepting, and editing or deleting answers happen here |
 | `/questions/ask` | yes | Form with title, body and 1 to 4 tags; then opens the new question |
 | `/questions/{id}/edit` | yes | Same form, author only |

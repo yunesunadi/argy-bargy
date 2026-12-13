@@ -79,7 +79,7 @@ Tiptap replaces the earlier EasyMDE suggestion, which was for the Jinja2 pages.
 
 New addresses: `/questions/{id}`, `/questions/ask`, `/tags/{id}` and `/users/{id}`. Links to them already exist, and later steps build the pages.
 
-The Unanswered tab compares the two services' results on the Next.js server. The old page sent every unanswered ID back in the URL, which would fail once there were too many.
+The Unanswered tab compares the two services' results on the Next.js server. The old page sent every unanswered ID back in the URL, which would fail once there were too many. (Changed after the migration: `question-service` now does this itself.)
 
 ### 4. Login
 - [x] Register, log in, log out
@@ -193,7 +193,7 @@ Split in four, one at a time:
 
 - Old addresses such as `/questions/detail/15` and `/users/profile` don't work any more, and there are no redirects. Everything uses the new ones.
 - Left out on purpose: `per_page` in the address, deleting a comment from the profile (do it on the question page), and `GET /logout`, which any link or prefetch could trigger. Logging out is a button.
-- No frontend uses `PUT /comments/{id}`. Only the old one used `/questions/unanswered` and its count. All three still exist in the backends and could be removed.
+- No frontend uses `PUT /comments/{id}`. It still exists in the backend and could be removed. (`/questions/unanswered` and its count were unused too, but the Unanswered page uses them again.)
 - `apiGetShared()` in `lib/api/client.ts` caches an answer for every visitor, in one of three groups: `questions`, `tags`, `users`. An action that changes one names it in `changeAndRefresh()`, which empties the group, so the change shows at once.
 - Not cached: anything that depends on the login, and answers, comments, votes and bookmarks, which change often.
 - A change made outside this app, such as directly through a backend, can take a minute or more to show. The cache is in memory, so with several copies of the frontend each would have its own.
