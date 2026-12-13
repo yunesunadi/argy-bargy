@@ -20,7 +20,7 @@ def get_questions(
 ):
   questions = (
     db.query(models.Question)
-      .filter(models.Question.title.ilike(f"%{search}%"))
+      .filter(models.Question.title.icontains(search, autoescape=True))
       .order_by(models.Question.created_at.desc())
       .limit(limit)
       .offset(skip)
@@ -38,7 +38,7 @@ def get_questions_count(
 ):
   return (
     db.query(models.Question)
-      .filter(models.Question.title.ilike(f"%{search}%"))
+      .filter(models.Question.title.icontains(search, autoescape=True))
       .count()
   )
 
@@ -66,7 +66,7 @@ def get_unanswered_questions(
 ):
   questions = (
     db.query(models.Question)
-      .filter(models.Question.title.ilike(f"%{search}%"))
+      .filter(models.Question.title.icontains(search, autoescape=True))
       .filter(models.Question.id.not_in(answered_ids))
       .order_by(models.Question.created_at.desc())
       .limit(limit)
@@ -86,7 +86,7 @@ def get_unanswered_questions_count(
 ):
   return (
     db.query(models.Question)
-      .filter(models.Question.title.ilike(f"%{search}%"))
+      .filter(models.Question.title.icontains(search, autoescape=True))
       .filter(models.Question.id.not_in(answered_ids))
       .count()
   )

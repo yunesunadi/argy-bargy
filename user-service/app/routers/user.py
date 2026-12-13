@@ -18,7 +18,7 @@ def get_users(
 ):
   users = (
     db.query(models.User)
-      .filter(models.User.name.ilike(f"%{search}%"))
+      .filter(models.User.name.icontains(search, autoescape=True))
       .order_by(models.User.created_at.desc())
       .limit(limit)
       .offset(skip)
@@ -28,7 +28,7 @@ def get_users(
 
 @router.get("/count")
 def get_users_count(db: Session = Depends(get_db), search: Optional[str] = ""):
-  return db.query(models.User).filter(models.User.name.ilike(f"%{search}%")).count()
+  return db.query(models.User).filter(models.User.name.icontains(search, autoescape=True)).count()
 
 # The only GET that returns an email, and only the caller's own.
 @router.get("/me", response_model=schemas.UserOut)

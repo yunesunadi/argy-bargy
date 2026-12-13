@@ -23,7 +23,7 @@ def get_answers(
 
   answers = (
     db.query(models.Answer)
-      .filter(models.Answer.body.ilike(f"%{search}%"))
+      .filter(models.Answer.body.icontains(search, autoescape=True))
       .filter(models.Answer.question_id == question_id)
       .order_by(models.Answer.created_at.desc())
       .limit(limit)

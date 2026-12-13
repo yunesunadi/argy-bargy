@@ -176,7 +176,7 @@ Deleting an answer removes its `right_answers` row through the `ON DELETE CASCAD
 
 ## API surface
 
-Request and response bodies are JSON unless stated otherwise. "Auth" means a Bearer JWT is required (`401` without a valid one). FastAPI returns `422` for request validation errors on every endpoint. List query params `limit` and `skip` are optional; `search` is a case-insensitive substring match (`ILIKE`). "Newest first" means ordered by `created_at` descending. List parameters are repeated query keys (e.g. `?ids=1&ids=2`).
+Request and response bodies are JSON unless stated otherwise. "Auth" means a Bearer JWT is required (`401` without a valid one). FastAPI returns `422` for request validation errors on every endpoint. List query params `limit` and `skip` are optional; `search` is a case-insensitive substring match, in which `%` and `_` are ordinary characters. "Newest first" means ordered by `created_at` descending. List parameters are repeated query keys (e.g. `?ids=1&ids=2`).
 
 ### user-service
 
